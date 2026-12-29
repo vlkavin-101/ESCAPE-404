@@ -9,13 +9,9 @@ export class ChapterTransition {
     }
 
     switchChapter(chapterName, position) {
-
-        // Unlock mouse controls
-        if (this.controls.isLocked) {
-            this.controls.unlock();
-        }
-
-        // Load requested chapter
+        // Keep pointer lock during chapter changes. Unlocking here triggers
+        // the pause screen and can accidentally restart the opening cutscene.
+// Load requested chapter
         this.chapterManager.loadChapter(chapterName);
 
         // Move player to new location
