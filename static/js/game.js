@@ -441,7 +441,12 @@ const terminal = createTerminal(chapterGroup);
 // TERMINAL INTERACTION SYSTEM
 // ==========================================
 
-const terminalPosition = new THREE.Vector3(0, 1.7, -4);
+const terminalPosition = new THREE.Vector3(4, 1.7, 0);
+const doorPosition = new THREE.Vector3(0, 1.7, -4.8);
+let doorUnlocked = false;
+const terminalInput = document.getElementById('terminal-password');
+const terminalFeedback = document.getElementById('terminal-feedback');
+const passwordForm = document.getElementById('password-form');
 
 function checkTerminalDistance() {
 
@@ -450,9 +455,16 @@ function checkTerminalDistance() {
         return;
     }
 
-    const distance = camera.position.distanceTo(terminalPosition);
+    const terminalDistance = camera.position.distanceTo(terminalPosition);
+    const doorDistance = camera.position.distanceTo(doorPosition);
 
-    if (distance < 2.8) {
+    if (terminalDistance < 2.8) {
+        interactionPrompt.textContent = 'PRESS [E] TO ACCESS TERMINAL';
+        interactionPrompt.style.display = 'block';
+    } else if (doorDistance < 2.5) {
+        interactionPrompt.textContent = doorUnlocked
+            ? 'PRESS [E] TO ENTER CHAPTER 2'
+            : 'ACCESS DENIED // TERMINAL CLEARANCE REQUIRED';
         interactionPrompt.style.display = 'block';
     } else {
         interactionPrompt.style.display = 'none';
@@ -460,29 +472,50 @@ function checkTerminalDistance() {
 
 }
 
-// Open terminal using E key
+// Unified interaction handler: terminal and chapter door
 document.addEventListener('keydown', (event) => {
 
-    if (
-        event.code === 'KeyE' &&
-        controls.isLocked &&
-        !terminalOpen
-    ) {
+    if (event.code !== 'KeyE' || !controls.isLocked || terminalOpen) return;
 
-        const distance = camera.position.distanceTo(terminalPosition);
+    const terminalDistance = camera.position.distanceTo(terminalPosition);
+    const doorDistance = camera.position.distanceTo(doorPosition);
 
-        if (distance < 2.8) {
-
-            terminalOpen = true;
-
-            terminalInterface.style.display = 'flex';
-
-            controls.unlock();
-
-        }
-
+    if (terminalDistance < 2.8) {
+        terminalOpen = true;
+        terminalInterface.style.display = 'flex';
+        terminalInput.focus();
+        controls.unlock();
+        return;
     }
 
+    if (doorDistance < 2.5 && doorUnlocked) {
+        chapterTransition.switchChapter(
+            'CHAPTER 2 - THE FORGOTTEN FACILITY',
+            { x: 0, y: 1.7, z: 4.5 }
+        );
+        document.querySelector('.level-info').innerHTML =
+            'ESCAPE 404 <span>// LEVEL 02</span>';
+        document.querySelector('.objective').textContent =
+            'OBJECTIVE: INVESTIGATE THE FORGOTTEN FACILITY';
+    }
+
+});
+
+// Chapter 1 access code puzzle
+passwordForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    if (terminalInput.value.trim() === '2049') {
+        doorUnlocked = true;
+        terminalFeedback.textContent = 'ACCESS GRANTED // EXIT DOOR UNLOCKED';
+        terminalFeedback.className = 'terminal-success';
+        terminalInput.disabled = true;
+        passwordForm.querySelector('button').disabled = true;
+    } else {
+        terminalFeedback.textContent = 'ACCESS DENIED // INCORRECT ACCESS CODE';
+        terminalFeedback.className = 'terminal-warning';
+        terminalInput.select();
+    }
 });
 
 // Close terminal
