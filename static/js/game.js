@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createTerminal } from './objects/terminal.js';
+import { loadModel } from './loaders/modelLoader.js';
 
 // ==========================================
 // 1. SCENE SETUP
@@ -268,6 +269,16 @@ function updateMovement(delta) {
     camera.position.y = 1.7;
 
 }
+
+// ==========================================
+// CHAPTER 2 - LABORATORY MODEL
+// ==========================================
+
+loadModel(
+    scene,
+    '/static/models/environment/chapter2/laboratory.glb',
+    { x: 0, y: 0, z: 0 }
+);
 
 // ==========================================
 // 11. COMPUTER TERMINAL
