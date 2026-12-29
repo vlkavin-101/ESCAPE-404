@@ -97,6 +97,72 @@ const endingInterface = document.getElementById('ending-interface');
 let terminalOpen = false;
 let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
 
+const cutscene = document.getElementById('story-cutscene');
+const cutsceneKicker = document.getElementById('cutscene-kicker');
+const cutsceneTitle = document.getElementById('cutscene-title');
+const cutsceneCopy = document.getElementById('cutscene-copy');
+const cutsceneCounter = document.getElementById('cutscene-counter');
+const cutsceneProgress = document.getElementById('cutscene-progress-bar');
+const cutsceneNext = document.getElementById('cutscene-next');
+const cutsceneSkip = document.getElementById('cutscene-skip');
+
+const openingFragments = [
+    {
+        kicker: 'RECOVERING FRAGMENT 01 / 04',
+        title: 'THE WORLD FORGOT.',
+        copy: 'In 2049, a secret research facility built a system capable of recording and transferring human memories.'
+    },
+    {
+        kicker: 'RECOVERING FRAGMENT 02 / 04',
+        title: 'MEMORY IS POWER.',
+        copy: 'The project was called MNEMOSYNE. Its promise was to preserve a person forever. Its real purpose was buried beneath layers of classified experiments.'
+    },
+    {
+        kicker: 'RECOVERING FRAGMENT 03 / 04',
+        title: 'THEN CAME THE SILENCE.',
+        copy: 'One experiment changed everything. Records vanished. Witnesses disappeared. The facility was sealed, and the truth was erased.'
+    },
+    {
+        kicker: 'RECOVERING FRAGMENT 04 / 04',
+        title: 'ONE SUBJECT REMAINS.',
+        copy: 'Seventeen years later, the system has awakened. A forgotten subject is back online. The facility knows your identity. You do not.'
+    }
+];
+let openingFragmentIndex = 0;
+
+function renderOpeningFragment() {
+    const fragment = openingFragments[openingFragmentIndex];
+    cutsceneKicker.textContent = fragment.kicker;
+    cutsceneTitle.textContent = fragment.title;
+    cutsceneCopy.textContent = fragment.copy;
+    cutsceneCounter.textContent = String(openingFragmentIndex + 1).padStart(2, '0') + ' / 04';
+    cutsceneProgress.style.width = ((openingFragmentIndex + 1) / openingFragments.length * 100) + '%';
+    cutsceneNext.innerHTML = openingFragmentIndex === openingFragments.length - 1
+        ? 'ENTER THE FACILITY <b>→</b>' : 'CONTINUE <b>→</b>';
+}
+
+function finishOpeningCutscene() {
+    cutscene.style.display = 'none';
+    startScreen.style.display = 'flex';
+}
+
+cutsceneNext.addEventListener('click', () => {
+    if (openingFragmentIndex < openingFragments.length - 1) {
+        openingFragmentIndex += 1;
+        renderOpeningFragment();
+    } else {
+        finishOpeningCutscene();
+    }
+});
+cutsceneSkip.addEventListener('click', finishOpeningCutscene);
+
+// Developer slate transitions into the story cinematic, then the game title screen.
+window.setTimeout(() => {
+    cutscene.style.display = 'flex';
+    renderOpeningFragment();
+}, 4900);
+
+
 startButton.addEventListener('click', () => {
     controls.lock();
 });
