@@ -257,3 +257,73 @@ body {
 .password-row button:disabled { opacity: .5; cursor: default; }
 #terminal-feedback { margin-top: 12px; font-size: 12px; }
 .terminal-success { color: #70e39a !important; }
+
+
+/* Chapter 2 research archive */
+#archive-interface {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 8, 7, 0.9);
+    pointer-events: auto;
+}
+.archive-window {
+    width: min(760px, 94%);
+    border: 1px solid #36d69b;
+    background: #07100e;
+    box-shadow: 0 0 35px rgba(54, 214, 155, 0.2);
+    color: #b9d8cc;
+    font-family: monospace;
+}
+.archive-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 15px 20px;
+    border-bottom: 1px solid #246d52;
+    color: #53e5ac;
+    letter-spacing: 2px;
+    font-size: 12px;
+}
+#close-archive {
+    padding: 5px 12px;
+    border: 1px solid #53e5ac;
+    background: transparent;
+    color: #53e5ac;
+    cursor: pointer;
+}
+#close-archive:hover {
+    background: #53e5ac;
+    color: #06100c;
+}
+.archive-content {
+    padding: 28px;
+    line-height: 1.9;
+    font-size: 14px;
+}
+.archive-content h2 {
+    margin: 12px 0 4px;
+    color: #70ffc3;
+    letter-spacing: 3px;
+}
+.archive-content hr {
+    margin: 18px 0;
+    border: 0;
+    border-top: 1px solid #245a46;
+}
+.archive-classification,
+.archive-signature {
+    color: #53e5ac;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+.archive-warning {
+    margin-top: 18px;
+    color: #ff6262;
+    font-weight: bold;
+}
