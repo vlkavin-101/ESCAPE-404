@@ -25,6 +25,7 @@ const chapterGroup = chapterManager.createChapter(
 const chapter2Group = chapterManager.createChapter(
     'CHAPTER 2 - THE FORGOTTEN FACILITY'
 );
+const chapter3Group = chapterManager.createChapter('CHAPTER 3 - THE TRUTH');
 
 // LOAD CHAPTER 1
 chapterManager.loadChapter('CHAPTER 1 - THE TERMINAL');
@@ -89,6 +90,9 @@ const archiveInterface = document.getElementById('archive-interface');
 const closeArchive = document.getElementById('close-archive');
 const mainframeInterface = document.getElementById('mainframe-interface');
 const closeMainframe = document.getElementById('close-mainframe');
+const truthInterface = document.getElementById('truth-interface');
+const closeTruth = document.getElementById('close-truth');
+const endingInterface = document.getElementById('ending-interface');
 
 let terminalOpen = false;
 let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
@@ -377,6 +381,44 @@ chapter2SecondaryLight.position.set(3, 3.5, -3);
 chapter2Group.add(chapter2SecondaryLight);
 
 // ==========================================
+
+// CHAPTER 3 - THE MEMORY CORE CHAMBER
+const coreFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12),
+    new THREE.MeshStandardMaterial({ color: 0x10151b, metalness: 0.4, roughness: 0.65 }));
+coreFloor.rotation.x = -Math.PI / 2;
+coreFloor.receiveShadow = true;
+chapter3Group.add(coreFloor);
+const coreWallMat = new THREE.MeshStandardMaterial({ color: 0x171d25, metalness: 0.35, roughness: 0.7 });
+function addCoreWall(w, h, d, x, y, z) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), coreWallMat);
+    wall.position.set(x, y, z);
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+    chapter3Group.add(wall);
+}
+addCoreWall(12, 5, .3, 0, 2.5, -6);
+addCoreWall(12, 5, .3, 0, 2.5, 6);
+addCoreWall(.3, 5, 12, -6, 2.5, 0);
+addCoreWall(.3, 5, 12, 6, 2.5, 0);
+chapter3Group.add(new THREE.AmbientLight(0x9ab4d4, 0.32));
+const coreLight = new THREE.PointLight(0x3d8cff, 65, 18);
+coreLight.position.set(0, 4, -1);
+coreLight.castShadow = true;
+chapter3Group.add(coreLight);
+const coreRing = new THREE.Mesh(new THREE.TorusGeometry(1.65, .12, 12, 64),
+    new THREE.MeshStandardMaterial({ color: 0x328bff, emissive: 0x0755bb, emissiveIntensity: 2, metalness: .7 }));
+coreRing.position.set(0, 2.4, -3.7);
+chapter3Group.add(coreRing);
+const corePillar = new THREE.Mesh(new THREE.CylinderGeometry(.8, 1.05, 2.2, 12),
+    new THREE.MeshStandardMaterial({ color: 0x293747, metalness: .8, roughness: .25 }));
+corePillar.position.set(0, 1.1, -3.7);
+corePillar.castShadow = true;
+chapter3Group.add(corePillar);
+const coreScreen = new THREE.Mesh(new THREE.BoxGeometry(1.8, .95, .12),
+    new THREE.MeshStandardMaterial({ color: 0x06172a, emissive: 0x087bff, emissiveIntensity: 1.5 }));
+coreScreen.position.set(0, 2.4, -3.52);
+chapter3Group.add(coreScreen);
+
 // 10. PLAYER MOVEMENT
 // ==========================================
 
@@ -463,6 +505,8 @@ const doorPosition = new THREE.Vector3(0, 1.7, -4.8);
 const chapter2ReturnPosition = new THREE.Vector3(0, 1.7, 4.8);
 const archivePosition = new THREE.Vector3(-4.45, 1.7, 0);
 const mainframePosition = new THREE.Vector3(4.45, 1.7, 0);
+const corePosition = new THREE.Vector3(0, 1.7, -3.5);
+let endingChosen = false;
 let mainframeUnlocked = false;
 let doorUnlocked = false;
 let archiveRecovered = false;
@@ -518,12 +562,21 @@ function checkTerminalDistance() {
         } else if (mainframeDistance < 2.5 && !mainframeUnlocked) {
             interactionPrompt.textContent = 'PRESS [E] TO ACCESS MAINFRAME';
             interactionPrompt.style.display = 'block';
+        } else if (mainframeDistance < 2.5 && mainframeUnlocked) {
+            interactionPrompt.textContent = 'PRESS [E] TO ENTER THE CORE CHAMBER';
+            interactionPrompt.style.display = 'block';
         } else if (returnDistance < 2.5) {
             interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE TERMINAL';
             interactionPrompt.style.display = 'block';
         } else {
             interactionPrompt.style.display = 'none';
         }
+        return;
+    }
+    if (currentChapterName === 'CHAPTER 3 - THE TRUTH') {
+        const nearCore = camera.position.distanceTo(corePosition) < 3;
+        interactionPrompt.textContent = nearCore ? 'PRESS [E] TO ACCESS THE MEMORY CORE' : '';
+        interactionPrompt.style.display = nearCore ? 'block' : 'none';
     }
 }
 
@@ -571,6 +624,10 @@ document.addEventListener('keydown', (event) => {
             return;
         }
 
+        if (mainframeDistance < 2.5 && mainframeUnlocked) {
+            transitionToChapter('CHAPTER 3 - THE TRUTH', { x: 0, y: 1.7, z: 4.4 }, 3, 'OBJECTIVE: CONFRONT THE MEMORY CORE');
+            return;
+        }
         if (mainframeDistance < 2.5 && !mainframeUnlocked) {
             terminalOpen = true;
             mainframeInterface.style.display = 'flex';
@@ -585,12 +642,17 @@ document.addEventListener('keydown', (event) => {
                 { x: 0, y: 1.7, z: -4.5 },
                 1,
                 mainframeUnlocked
-                    ? 'CHAPTER 2 COMPLETE: MAINFRAME ACCESS RESTORED'
+                    ? 'CHAPTER 2 COMPLETE: CORE CHAMBER UNLOCKED'
                     : archiveRecovered
                         ? 'OBJECTIVE: SUBJECT 404 INITIATED THE MEMORY TRANSFER'
                         : 'OBJECTIVE: EXPLORE THE ROOM'
             );
         }
+    }
+    if (currentChapterName === 'CHAPTER 3 - THE TRUTH' && camera.position.distanceTo(corePosition) < 3) {
+        terminalOpen = true;
+        truthInterface.style.display = 'flex';
+        controls.unlock();
     }
 });
 
@@ -634,6 +696,29 @@ mainframeForm.addEventListener('submit', (event) => {
         mainframeCode.select();
     }
 });
+closeTruth.addEventListener('click', () => {
+    terminalOpen = false;
+    truthInterface.style.display = 'none';
+    startScreen.style.display = 'flex';
+    startButton.textContent = 'RESUME';
+});
+
+document.querySelectorAll('[data-ending]').forEach((button) => {
+    button.addEventListener('click', () => {
+        if (endingChosen) return;
+        endingChosen = true;
+        const endings = {
+            escape: 'ENDING 01 // ESCAPE. You destroy the transfer link and leave the facility. The memories remain yours to reclaim.',
+            expose: 'ENDING 02 // EXPOSE. You transmit the research archive to the outside world. The truth can no longer be buried.',
+            reboot: 'ENDING 03 // REBOOT. You preserve the system and begin the experiment again. Somewhere, another Subject 404 wakes.'
+        };
+        document.getElementById('ending-result').textContent = endings[button.dataset.ending];
+        truthInterface.style.display = 'none';
+        endingInterface.style.display = 'flex';
+        document.querySelector('.objective').textContent = 'SEQUENCE COMPLETE // ENDING: ' + button.dataset.ending.toUpperCase();
+    });
+});
+
 closeMainframe.addEventListener('click', () => {
     terminalOpen = false;
     mainframeInterface.style.display = 'none';
