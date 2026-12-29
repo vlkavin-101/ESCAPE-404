@@ -603,6 +603,35 @@ const clueRecords = [
     { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised the procedure.' },
     { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' }
 ];
+
+// Visible, glowing evidence markers so clues can be discovered through exploration.
+clueRecords.forEach((clue, index) => {
+    const targetGroup = chapterManager.chapters.get(clue.chapter);
+    if (!targetGroup) return;
+    const marker = new THREE.Group();
+    const shard = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.22, 0),
+        new THREE.MeshStandardMaterial({
+            color: 0x65baff,
+            emissive: 0x1677ff,
+            emissiveIntensity: 2.2,
+            metalness: 0.55,
+            roughness: 0.25
+        })
+    );
+    const halo = new THREE.Mesh(
+        new THREE.TorusGeometry(0.34, 0.025, 6, 28),
+        new THREE.MeshBasicMaterial({ color: 0x4caeff })
+    );
+    halo.rotation.x = Math.PI / 2;
+    marker.add(shard, halo);
+    marker.position.copy(clue.position);
+    marker.userData.baseY = clue.position.y;
+    marker.userData.phase = index * 1.7;
+    marker.visible = !collectedClues.has(clue.id);
+    targetGroup.add(marker);
+    clue.marker = marker;
+});
 function saveProgress() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
         doorUnlocked, mainframeUnlocked, archiveRecovered,
@@ -747,6 +776,7 @@ document.addEventListener('keydown', (event) => {
         event.preventDefault();
         event.stopImmediatePropagation();
         collectedClues.add(clueToCollect.id);
+        if (clueToCollect.marker) clueToCollect.marker.visible = false;
         saveProgress();
         renderJournal();
         interactionPrompt.textContent = 'EVIDENCE RECOVERED // PRESS J TO REVIEW';
@@ -997,6 +1027,13 @@ function animate() {
     updateMovement(delta);
 
     checkTerminalDistance();
+
+    clueRecords.forEach((clue, index) => {
+        if (clue.marker && clue.marker.visible) {
+            clue.marker.rotation.y += delta * 0.8;
+            clue.marker.position.y = clue.marker.userData.baseY + Math.sin(clock.elapsedTime * 1.8 + clue.marker.userData.phase) * 0.12;
+        }
+    });
 
     if (endingCinematic) {
         const elapsed = (performance.now() - endingCinematic.startedAt) / 1000;
