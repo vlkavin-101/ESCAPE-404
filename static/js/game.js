@@ -509,10 +509,14 @@ function checkTerminalDistance() {
 
     if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
         const archiveDistance = camera.position.distanceTo(archivePosition);
+        const mainframeDistance = camera.position.distanceTo(mainframePosition);
         const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
 
-        if (!archiveRecovered && archiveDistance < 2.5) {
+        if (archiveDistance < 2.5) {
             interactionPrompt.textContent = 'PRESS [E] TO ACCESS RESEARCH ARCHIVE';
+            interactionPrompt.style.display = 'block';
+        } else if (mainframeDistance < 2.5 && !mainframeUnlocked) {
+            interactionPrompt.textContent = 'PRESS [E] TO ACCESS MAINFRAME';
             interactionPrompt.style.display = 'block';
         } else if (returnDistance < 2.5) {
             interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE TERMINAL';
