@@ -13,7 +13,8 @@ export function createTerminal(scene) {
 
     const desk = new THREE.Mesh(deskGeometry, deskMaterial);
 
-    desk.position.set(0, 1, -4);
+    desk.position.set(4, 1, 0);
+    desk.rotation.y = -Math.PI / 2;
 
     scene.add(desk);
 
@@ -29,7 +30,8 @@ export function createTerminal(scene) {
 
     const monitor = new THREE.Mesh(monitorGeometry, monitorMaterial);
 
-    monitor.position.set(0, 1.65, -4.35);
+    monitor.position.set(4.35, 1.65, 0);
+    monitor.rotation.y = -Math.PI / 2;
 
     scene.add(monitor);
 
@@ -84,7 +86,8 @@ const screen = new THREE.Mesh(
     screenMaterial
 );
 
-screen.position.set(0, 1.65, -4.265);
+screen.position.set(4.265, 1.65, 0);
+screen.rotation.y = -Math.PI / 2;
 
 scene.add(screen);
 
@@ -101,7 +104,8 @@ scene.add(screen);
         keyboardMaterial
     );
 
-    keyboard.position.set(0, 1.12, -3.65);
+    keyboard.position.set(3.65, 1.12, 0);
+    keyboard.rotation.y = -Math.PI / 2;
 
     scene.add(keyboard);
 
@@ -118,7 +122,7 @@ scene.add(screen);
         indicatorMaterial
     );
 
-    indicator.position.set(1, 1.1, -4);
+    indicator.position.set(4, 1.1, -1);
 
     scene.add(indicator);
 
