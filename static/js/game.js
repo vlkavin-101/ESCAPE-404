@@ -2,12 +2,19 @@ import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { createTerminal } from './objects/terminal.js';
 import { loadModel } from './loaders/modelLoader.js';
+import { ChapterManager } from './systems/chapterManager.js';
 
 // ==========================================
 // 1. SCENE SETUP
 // ==========================================
 
 const scene = new THREE.Scene();
+// CHAPTER MANAGEMENT
+const chapterManager = new ChapterManager(scene);
+
+chapterManager.setChapter('CHAPTER 1 - THE TERMINAL');
+// CHAPTER 1 OBJECT GROUP
+const chapterGroup = chapterManager.chapterGroup;
 
 scene.background = new THREE.Color(0x080808);
 
@@ -113,7 +120,7 @@ floor.position.y = 0;
 
 floor.receiveShadow = true;
 
-scene.add(floor);
+chapterGroup.add(floor);
 
 // ==========================================
 // 7. WALLS
@@ -142,7 +149,7 @@ function createWall(width, height, depth, x, y, z) {
     wall.castShadow = true;
     wall.receiveShadow = true;
 
-    scene.add(wall);
+    chapterGroup.add(wall);
 
 }
 
@@ -177,7 +184,7 @@ const ceiling = new THREE.Mesh(
 ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = 5;
 
-scene.add(ceiling);
+chapterGroup.add(ceiling);
 
 // ==========================================
 // 9. LIGHTING
@@ -188,7 +195,7 @@ const ambientLight = new THREE.AmbientLight(
     0.35
 );
 
-scene.add(ambientLight);
+chapterGroup.add(ambientLight);
 
 const mainLight = new THREE.PointLight(
     0xff3030,
@@ -200,7 +207,7 @@ mainLight.position.set(0, 3.8, 0);
 
 mainLight.castShadow = true;
 
-scene.add(mainLight);
+chapterGroup.add(mainLight);
 
 const secondaryLight = new THREE.PointLight(
     0xffffff,
@@ -210,7 +217,7 @@ const secondaryLight = new THREE.PointLight(
 
 secondaryLight.position.set(3, 3.5, -3);
 
-scene.add(secondaryLight);
+chapterGroup.add(secondaryLight);
 
 // ==========================================
 // 10. PLAYER MOVEMENT
@@ -275,7 +282,7 @@ function updateMovement(delta) {
 // ==========================================
 
 loadModel(
-    scene,
+    chapterGroup,
     '/static/models/environment/chapter2/laboratory.glb',
     { x: 0, y: 0, z: 0 }
 );
@@ -284,7 +291,7 @@ loadModel(
 // 11. COMPUTER TERMINAL
 // ==========================================
 
-const terminal = createTerminal(scene);
+const terminal = createTerminal(chapterGroup);
 
 // ==========================================
 // TERMINAL INTERACTION SYSTEM
