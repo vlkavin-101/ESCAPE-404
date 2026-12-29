@@ -164,12 +164,32 @@
         </div>
         <div id="ending-interface" style="display: none;">
             <div class="archive-window ending-window">
-                <div class="archive-content">
+                <div class="archive-content ending-content">
                     <p class="archive-classification">ESCAPE 404 // FINAL RECORD</p>
-                    <h2>SEQUENCE COMPLETE</h2>
+                    <h2 id="ending-title">SEQUENCE COMPLETE</h2>
                     <p id="ending-result"></p>
-                    <p class="archive-signature">THANK YOU FOR PLAYING // SUBJECT 404</p>
+                    <p id="ending-progress" class="ending-progress" aria-live="polite">INITIATING FINAL SEQUENCE...</p>
+                    <p class="archive-signature">THE FACILITY WILL REMEMBER.</p>
+                    <button id="skip-credits" class="ending-action" type="button">CONTINUE TO CREDITS</button>
                 </div>
+            </div>
+        </div>
+
+        <div id="credits-interface" style="display: none;">
+            <div class="credits-window">
+                <p class="credits-kicker">A SUBJECT 404 EXPERIENCE</p>
+                <h1>ESCAPE <span>404</span></h1>
+                <p class="credits-tagline">YOU ARE NOT LOST. YOU ARE ERASED.</p>
+                <div class="credits-rule"></div>
+                <p class="credits-heading">FINAL REPORT</p>
+                <div class="credits-stats">
+                    <div><span>CHAPTERS COMPLETED</span><strong id="stat-chapters">3 / 3</strong></div>
+                    <div><span>ENDING DISCOVERED</span><strong id="stat-ending">—</strong></div>
+                    <div><span>TIME IN FACILITY</span><strong id="stat-time">00:00</strong></div>
+                </div>
+                <p class="credits-thanks">THANK YOU FOR PLAYING</p>
+                <p class="credits-small">SOME MEMORIES SHOULD NEVER BE DELETED.</p>
+                <button id="play-again-button" class="ending-action" type="button">RESTART EXPERIENCE</button>
             </div>
         </div>
         <div id="start-screen">
