@@ -6,6 +6,7 @@ import { ChapterManager } from './systems/chapterManager.js';
 import { ChapterTransition } from './systems/chapterTransition.js';
 import { createChapterDoor } from './objects/chapterDoor.js';
 import { createResearchConsole } from './objects/researchConsole.js';
+import { createMainframePanel } from './objects/mainframePanel.js';
 
 // ==========================================
 // 1. SCENE SETUP
@@ -86,6 +87,8 @@ const terminalInterface = document.getElementById('terminal-interface');
 const closeTerminal = document.getElementById('close-terminal');
 const archiveInterface = document.getElementById('archive-interface');
 const closeArchive = document.getElementById('close-archive');
+const mainframeInterface = document.getElementById('mainframe-interface');
+const closeMainframe = document.getElementById('close-mainframe');
 
 let terminalOpen = false;
 let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
@@ -443,6 +446,7 @@ loadModel(
 
 // Chapter 2 research archive interactable
 createResearchConsole(chapter2Group);
+createMainframePanel(chapter2Group);
 
 // ==========================================
 // 11. COMPUTER TERMINAL
@@ -458,6 +462,8 @@ const terminalPosition = new THREE.Vector3(4, 1.7, 0);
 const doorPosition = new THREE.Vector3(0, 1.7, -4.8);
 const chapter2ReturnPosition = new THREE.Vector3(0, 1.7, 4.8);
 const archivePosition = new THREE.Vector3(-4.45, 1.7, 0);
+const mainframePosition = new THREE.Vector3(4.45, 1.7, 0);
+let mainframeUnlocked = false;
 let doorUnlocked = false;
 let archiveRecovered = false;
 const terminalInput = document.getElementById('terminal-password');
@@ -546,15 +552,26 @@ document.addEventListener('keydown', (event) => {
 
     if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
         const archiveDistance = camera.position.distanceTo(archivePosition);
+        const mainframeDistance = camera.position.distanceTo(mainframePosition);
         const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
 
-        if (!archiveRecovered && archiveDistance < 2.5) {
+        if (archiveDistance < 2.5) {
             terminalOpen = true;
             archiveInterface.style.display = 'flex';
             controls.unlock();
-            archiveRecovered = true;
-            document.querySelector('.objective').textContent =
-                'OBJECTIVE: RETURN TO THE TERMINAL WITH THE RECOVERED FILE';
+            if (!archiveRecovered) {
+                archiveRecovered = true;
+                document.querySelector('.objective').textContent =
+                    'OBJECTIVE: USE THE ARCHIVE CHECKSUM AT THE MAINFRAME';
+            }
+            return;
+        }
+
+        if (mainframeDistance < 2.5 && !mainframeUnlocked) {
+            terminalOpen = true;
+            mainframeInterface.style.display = 'flex';
+            document.getElementById('mainframe-code').focus();
+            controls.unlock();
             return;
         }
 
@@ -586,6 +603,36 @@ passwordForm.addEventListener('submit', (event) => {
         terminalFeedback.className = 'terminal-warning';
         terminalInput.select();
     }
+});
+
+// Chapter 2 mainframe checksum puzzle
+const mainframeForm = document.getElementById('mainframe-form');
+const mainframeCode = document.getElementById('mainframe-code');
+const mainframeFeedback = document.getElementById('mainframe-feedback');
+mainframeForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!archiveRecovered) {
+        mainframeFeedback.textContent = 'ACCESS DENIED // RECOVER THE ARCHIVE FIRST';
+        return;
+    }
+    if (mainframeCode.value.trim() === '9402') {
+        mainframeUnlocked = true;
+        mainframeFeedback.textContent = 'EXECUTIVE CLEARANCE ACCEPTED // MAINFRAME ACCESS RESTORED';
+        mainframeFeedback.className = 'terminal-success';
+        mainframeForm.querySelector('button').disabled = true;
+        document.querySelector('.objective').textContent =
+            'CHAPTER 2 COMPLETE: MAINFRAME ACCESS RESTORED';
+    } else {
+        mainframeFeedback.textContent = 'ACCESS DENIED // CHECKSUM INVALID';
+        mainframeFeedback.className = 'terminal-warning';
+        mainframeCode.select();
+    }
+});
+closeMainframe.addEventListener('click', () => {
+    terminalOpen = false;
+    mainframeInterface.style.display = 'none';
+    startScreen.style.display = 'flex';
+    startButton.textContent = 'RESUME';
 });
 
 // Close terminal
