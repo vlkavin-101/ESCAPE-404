@@ -583,7 +583,7 @@ const passwordForm = document.getElementById('password-form');
 
 function restrictToFourDigits(input) {
     input.addEventListener('input', () => {
-        input.value = input.value.replace(/\\D/g, '').slice(0, 4);
+        input.value = input.value.replace(/\D/g, '').slice(0, 4);
     });
     input.addEventListener('keydown', (event) => {
         if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
