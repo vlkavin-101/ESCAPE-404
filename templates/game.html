@@ -139,6 +139,39 @@
             </div>
         </div>
 
+        <div id="truth-interface" style="display: none;">
+            <div class="archive-window truth-window">
+                <div class="archive-header">MNEMOSYNE CORE // ORIGINAL AUTHORISATION
+                    <button id="close-truth" type="button">X</button>
+                </div>
+                <div class="archive-content">
+                    <p class="archive-classification">RECOVERED RECORD // SUBJECT 404</p>
+                    <h2>YOU WERE THE ARCHITECT.</h2>
+                    <p>> The memory transfer was never designed to cure memory loss.</p>
+                    <p>> You created the continuity system after discovering that the facility's board planned to erase witnesses to its trials.</p>
+                    <p>> You volunteered as the first complete transfer. Your memories were divided, encrypted, and scattered across the facility.</p>
+                    <p>> The person who woke in the terminal is not a copy. You are the original, reconstructed from your own recorded memories.</p>
+                    <hr>
+                    <p class="archive-warning">CORE OVERRIDE AVAILABLE. THIS DECISION CANNOT BE UNDONE.</p>
+                    <p>Choose what happens to the Mnemosyne system:</p>
+                    <div class="ending-choices">
+                        <button data-ending="escape">DESTROY THE LINK // ESCAPE</button>
+                        <button data-ending="expose">TRANSMIT THE TRUTH // EXPOSE</button>
+                        <button data-ending="reboot">PRESERVE THE SYSTEM // REBOOT</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="ending-interface" style="display: none;">
+            <div class="archive-window ending-window">
+                <div class="archive-content">
+                    <p class="archive-classification">ESCAPE 404 // FINAL RECORD</p>
+                    <h2>SEQUENCE COMPLETE</h2>
+                    <p id="ending-result"></p>
+                    <p class="archive-signature">THANK YOU FOR PLAYING // SUBJECT 404</p>
+                </div>
+            </div>
+        </div>
         <div id="start-screen">
 
             <h1>SUBJECT 404</h1>
