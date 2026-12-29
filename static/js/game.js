@@ -510,6 +510,9 @@ let endingChosen = false;
 let mainframeUnlocked = false;
 let doorUnlocked = false;
 let archiveRecovered = false;
+const gameStartedAt = Date.now();
+let endingCinematic = null;
+let creditsTimer = null;
 const terminalInput = document.getElementById('terminal-password');
 const terminalFeedback = document.getElementById('terminal-feedback');
 const passwordForm = document.getElementById('password-form');
@@ -703,20 +706,89 @@ closeTruth.addEventListener('click', () => {
     startButton.textContent = 'RESUME';
 });
 
+function formatPlayTime(milliseconds) {
+    const totalSeconds = Math.floor(milliseconds / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+}
+
+function beginEnding(endingKey) {
+    if (endingChosen) return;
+    endingChosen = true;
+    terminalOpen = true;
+    controls.unlock();
+    interactionPrompt.style.display = 'none';
+
+    const endingDetails = {
+        escape: {
+            title: 'ENDING 01 // THE LAST MEMORY',
+            text: 'You sever the continuity link. The Memory Core falls silent, and the facility releases its final lock. You walk into the unknown carrying the memories that belong to you.',
+            objective: 'ENDING 01 COMPLETE // THE LINK IS DESTROYED',
+            color: 0xff3434
+        },
+        expose: {
+            title: 'ENDING 02 // THE TRUTH GETS OUT',
+            text: 'You send the recovered archive beyond the facility walls. Every hidden trial, every erased witness, every lie is now public. The world finally knows what happened beneath it.',
+            objective: 'ENDING 02 COMPLETE // TRANSMISSION CONFIRMED',
+            color: 0x45b7ff
+        },
+        reboot: {
+            title: 'ENDING 03 // SUBJECT 405',
+            text: 'You preserve Mnemosyne and initiate a new cycle. The chamber resets. A fresh identity appears on the monitor: SUBJECT 405. The experiment was never really over.',
+            objective: 'ENDING 03 COMPLETE // NEW CYCLE INITIATED',
+            color: 0x9d70ff
+        }
+    };
+
+    const ending = endingDetails[endingKey];
+    if (!ending) return;
+
+    document.getElementById('ending-title').textContent = ending.title;
+    document.getElementById('ending-result').textContent = ending.text;
+    document.querySelector('.objective').textContent = ending.objective;
+    document.getElementById('ending-interface').style.display = 'flex';
+    document.getElementById('credits-interface').style.display = 'none';
+    document.getElementById('ending-progress').textContent = 'INITIATING FINAL SEQUENCE...';
+
+    endingCinematic = { key: endingKey, color: ending.color, startedAt: performance.now() };
+    if (endingKey === 'escape') {
+        coreScreen.material.emissive.setHex(0xff2222);
+        coreLight.color.setHex(0xff3030);
+    } else if (endingKey === 'expose') {
+        coreScreen.material.emissive.setHex(0x40c8ff);
+        coreLight.color.setHex(0x40aaff);
+    } else {
+        coreScreen.material.emissive.setHex(0x9d70ff);
+        coreLight.color.setHex(0x8750ff);
+    }
+
+    creditsTimer = window.setTimeout(() => {
+        const elapsed = Date.now() - gameStartedAt;
+        document.getElementById('stat-ending').textContent = ending.title.replace(/^ENDING 0[1-3] \/\/ /, '');
+        document.getElementById('stat-time').textContent = formatPlayTime(elapsed);
+        document.getElementById('stat-chapters').textContent = '3 / 3';
+        document.getElementById('ending-interface').style.display = 'none';
+        document.getElementById('credits-interface').style.display = 'flex';
+    }, 11000);
+}
+
 document.querySelectorAll('[data-ending]').forEach((button) => {
-    button.addEventListener('click', () => {
-        if (endingChosen) return;
-        endingChosen = true;
-        const endings = {
-            escape: 'ENDING 01 // ESCAPE. You destroy the transfer link and leave the facility. The memories remain yours to reclaim.',
-            expose: 'ENDING 02 // EXPOSE. You transmit the research archive to the outside world. The truth can no longer be buried.',
-            reboot: 'ENDING 03 // REBOOT. You preserve the system and begin the experiment again. Somewhere, another Subject 404 wakes.'
-        };
-        document.getElementById('ending-result').textContent = endings[button.dataset.ending];
-        truthInterface.style.display = 'none';
-        endingInterface.style.display = 'flex';
-        document.querySelector('.objective').textContent = 'SEQUENCE COMPLETE // ENDING: ' + button.dataset.ending.toUpperCase();
-    });
+    button.addEventListener('click', () => beginEnding(button.dataset.ending));
+});
+
+document.getElementById('skip-credits').addEventListener('click', () => {
+    if (creditsTimer) window.clearTimeout(creditsTimer);
+    const endingName = document.getElementById('ending-title').textContent;
+    document.getElementById('stat-ending').textContent = endingName.replace(/^ENDING 0[1-3] \/\/ /, '');
+    document.getElementById('stat-time').textContent = formatPlayTime(Date.now() - gameStartedAt);
+    document.getElementById('stat-chapters').textContent = '3 / 3';
+    document.getElementById('ending-interface').style.display = 'none';
+    document.getElementById('credits-interface').style.display = 'flex';
+});
+
+document.getElementById('play-again-button').addEventListener('click', () => {
+    window.location.reload();
 });
 
 closeMainframe.addEventListener('click', () => {
@@ -763,6 +835,26 @@ function animate() {
     updateMovement(delta);
 
     checkTerminalDistance();
+
+    if (endingCinematic) {
+        const elapsed = (performance.now() - endingCinematic.startedAt) / 1000;
+        const pulse = 0.65 + Math.sin(elapsed * 4) * 0.35;
+        coreRing.rotation.y += delta * (endingCinematic.key === 'reboot' ? 3.8 : 0.9);
+        coreRing.rotation.z += delta * (endingCinematic.key === 'escape' ? 0.15 : 0.55);
+        coreLight.intensity = endingCinematic.key === 'escape'
+            ? Math.max(0.2, 65 * (1 - Math.min(elapsed / 8, 0.98)))
+            : 45 + pulse * 55;
+        coreRing.material.emissiveIntensity = endingCinematic.key === 'escape'
+            ? Math.max(0.05, 2 * (1 - Math.min(elapsed / 8, 0.98)))
+            : 1.5 + pulse * 2.5;
+        coreRing.scale.setScalar(endingCinematic.key === 'reboot' ? 1 + pulse * 0.12 : 1);
+        if (elapsed > 2) {
+            document.getElementById('ending-progress').textContent =
+                endingCinematic.key === 'escape' ? 'MEMORY LINK: OFFLINE // EXIT SEAL: RELEASED'
+                : endingCinematic.key === 'expose' ? 'UPLINK: BROADCASTING // ARCHIVE: PUBLIC'
+                : 'MNEMOSYNE: RESTARTING // NEXT SUBJECT: 405';
+        }
+    }
 
     renderer.render(scene, camera);
 
