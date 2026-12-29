@@ -72,6 +72,15 @@
             <p>> Your memories have been classified.</p>
             <p>> Find the access password to continue.</p>
 
+            <form id="password-form" class="password-form">
+                <label for="terminal-password">ENTER ACCESS CODE</label>
+                <div class="password-row">
+                    <input id="terminal-password" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----" aria-label="Access code">
+                    <button type="submit">VERIFY</button>
+                </div>
+                <p id="terminal-feedback" aria-live="polite">HINT: THE YEAR OF THE FACILITY.</p>
+            </form>
+
             <br>
 
             <p class="terminal-warning">
