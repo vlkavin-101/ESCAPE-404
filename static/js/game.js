@@ -26,6 +26,7 @@ const chapter2Group = chapterManager.createChapter(
     'CHAPTER 2 - THE FORGOTTEN FACILITY'
 );
 const chapter3Group = chapterManager.createChapter('CHAPTER 3 - THE TRUTH');
+const secretArchiveGroup = chapterManager.createChapter('SECRET ARCHIVE - SUBJECT 405');
 
 // LOAD CHAPTER 1
 chapterManager.loadChapter('CHAPTER 1 - THE TERMINAL');
@@ -78,6 +79,35 @@ const chapterTransition = new ChapterTransition(
     controls
 );
 
+
+let ambienceContext = null;
+let ambienceGain = null;
+function startFacilityAudio() {
+    if (ambienceContext) { if (ambienceContext.state === 'suspended') ambienceContext.resume(); return; }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    ambienceContext = new AudioCtx();
+    const oscillator = ambienceContext.createOscillator();
+    ambienceGain = ambienceContext.createGain();
+    const filter = ambienceContext.createBiquadFilter();
+    oscillator.type='sine'; oscillator.frequency.value=48;
+    filter.type='lowpass'; filter.frequency.value=110;
+    ambienceGain.gain.value=.018;
+    oscillator.connect(filter); filter.connect(ambienceGain); ambienceGain.connect(ambienceContext.destination);
+    oscillator.start();
+}
+function playSystemTone(frequency=620,duration=.12) {
+    if(!ambienceContext) return;
+    const oscillator=ambienceContext.createOscillator();
+    const gain=ambienceContext.createGain();
+    oscillator.type='triangle'; oscillator.frequency.setValueAtTime(frequency,ambienceContext.currentTime);
+    gain.gain.setValueAtTime(.0001,ambienceContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.055,ambienceContext.currentTime+.015);
+    gain.gain.exponentialRampToValueAtTime(.0001,ambienceContext.currentTime+duration);
+    oscillator.connect(gain); gain.connect(ambienceContext.destination);
+    oscillator.start(); oscillator.stop(ambienceContext.currentTime+duration+.02);
+}
+
 const startButton = document.getElementById('start-button');
 const startScreen = document.getElementById('start-screen');
 const crosshair = document.getElementById('crosshair');
@@ -93,6 +123,8 @@ const closeMainframe = document.getElementById('close-mainframe');
 const truthInterface = document.getElementById('truth-interface');
 const closeTruth = document.getElementById('close-truth');
 const endingInterface = document.getElementById('ending-interface');
+const secretInterface = document.getElementById('secret-interface');
+const closeSecret = document.getElementById('close-secret');
 
 let terminalOpen = false;
 let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
@@ -161,6 +193,7 @@ cutsceneSkip.addEventListener('click', finishOpeningCutscene);
 
 // Start Game opens the story cinematic. The final fragment enters the room.
 startButton.addEventListener('click', () => {
+    startFacilityAudio();
     // Once the opening has played, this button is only a RESUME control.
     if (openingCutsceneCompleted) {
         startScreen.style.display = 'none';
@@ -491,6 +524,88 @@ const coreScreen = new THREE.Mesh(new THREE.BoxGeometry(1.8, .95, .12),
 coreScreen.position.set(0, 2.4, -3.52);
 chapter3Group.add(coreScreen);
 
+// SECRET ARCHIVE // a concealed maintenance chamber unlocked by recovered evidence.
+const secretFloor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10),
+    new THREE.MeshStandardMaterial({ color: 0x111820, metalness: .35, roughness: .7 }));
+secretFloor.rotation.x = -Math.PI / 2;
+secretArchiveGroup.add(secretFloor);
+const secretWallMat = new THREE.MeshStandardMaterial({ color: 0x202832, metalness: .25, roughness: .75 });
+function secretWall(w,h,d,x,y,z) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), secretWallMat);
+    mesh.position.set(x,y,z); mesh.castShadow = true; mesh.receiveShadow = true;
+    secretArchiveGroup.add(mesh);
+}
+secretWall(10,5,.25,0,2.5,-5);
+secretWall(10,5,.25,0,2.5,5);
+secretWall(.25,5,10,-5,2.5,0);
+secretWall(.25,5,10,5,2.5,0);
+secretArchiveGroup.add(new THREE.AmbientLight(0x9ab4c8,.28));
+const secretLamp = new THREE.PointLight(0x39a9ff,42,16);
+secretLamp.position.set(0,4,-1); secretArchiveGroup.add(secretLamp);
+const secretConsole = new THREE.Group();
+const secretConsoleBody = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,.55),
+    new THREE.MeshStandardMaterial({color:0x182633,metalness:.7,roughness:.3}));
+secretConsoleBody.position.y=.55;
+const secretConsoleScreen = new THREE.Mesh(new THREE.BoxGeometry(1.1,.55,.06),
+    new THREE.MeshStandardMaterial({color:0x061b2a,emissive:0x168cff,emissiveIntensity:1.8}));
+secretConsoleScreen.position.set(0,1.1,.29);
+secretConsole.add(secretConsoleBody,secretConsoleScreen);
+secretConsole.position.set(0,0,-3.6);
+secretArchiveGroup.add(secretConsole);
+
+// Industrial dressing, readable environmental clues, and solid prop collision.
+const collisionObstacles = new Map([
+    ['CHAPTER 1 - THE TERMINAL', [{x:-2.7,z:-1.7,hx:.65,hz:.55},{x:2.2,z:2.7,hx:.55,hz:.65}]],
+    ['CHAPTER 2 - THE FORGOTTEN FACILITY', [{x:-1.8,z:2.3,hx:.75,hz:.45},{x:2.4,z:-2.2,hx:.55,hz:.7}]],
+    ['CHAPTER 3 - THE TRUTH', []],
+    ['SECRET ARCHIVE - SUBJECT 405', [{x:-2.7,z:1.7,hx:.6,hz:.6},{x:2.7,z:1.7,hx:.6,hz:.6}]]
+]);
+const animatedFans = [];
+const emergencyLights = [];
+function addIndustrialSet(group, accent, chapterKey) {
+    const pipeMat = new THREE.MeshStandardMaterial({color:0x35414b,metalness:.8,roughness:.3});
+    [-4.7,4.7].forEach(x => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,10,10),pipeMat);
+        pipe.position.set(x,3,0); group.add(pipe);
+    });
+    for(let i=0;i<4;i++) {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(1.7,.035,.08),
+            new THREE.MeshBasicMaterial({color:accent}));
+        strip.position.set(-3.1+i*2.05,4.72,-5.72); group.add(strip);
+    }
+    const warning = new THREE.PointLight(accent,4,5);
+    warning.position.set(-4.8,3.7,-4.8); group.add(warning);
+    emergencyLights.push(warning);
+    const fan = new THREE.Group();
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.12,12),
+        new THREE.MeshStandardMaterial({color:0x8295a5,metalness:.8}));
+    hub.rotation.x=Math.PI/2; fan.add(hub);
+    for(let b=0;b<4;b++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(.12,.9,.045),
+            new THREE.MeshStandardMaterial({color:0x536575,metalness:.65}));
+        blade.position.y=.48; blade.rotation.z=b*Math.PI/2; fan.add(blade);
+    }
+    fan.position.set(4.9,3.6,4.4); group.add(fan); animatedFans.push(fan);
+    const propPositions = chapterKey === 'CHAPTER 1 - THE TERMINAL'
+        ? [[-2.7,-1.7],[2.2,2.7]]
+        : chapterKey === 'CHAPTER 2 - THE FORGOTTEN FACILITY'
+            ? [[-1.8,2.3],[2.4,-2.2]]
+            : chapterKey === 'SECRET ARCHIVE - SUBJECT 405'
+                ? [[-2.7,1.7],[2.7,1.7]] : [];
+    propPositions.forEach(([x,z]) => {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.0),
+            new THREE.MeshStandardMaterial({color:0x27323d,metalness:.45,roughness:.72}));
+        crate.position.set(x,.45,z); crate.castShadow=true; crate.receiveShadow=true; group.add(crate);
+        const seam = new THREE.Mesh(new THREE.BoxGeometry(1.12,.045,1.02),
+            new THREE.MeshBasicMaterial({color:accent}));
+        seam.position.set(x,.65,z); group.add(seam);
+    });
+}
+addIndustrialSet(chapterGroup,0xff3d50,'CHAPTER 1 - THE TERMINAL');
+addIndustrialSet(chapter2Group,0xff3d50,'CHAPTER 2 - THE FORGOTTEN FACILITY');
+addIndustrialSet(chapter3Group,0x3d9cff,'CHAPTER 3 - THE TRUTH');
+addIndustrialSet(secretArchiveGroup,0x3d9cff,'SECRET ARCHIVE - SUBJECT 405');
+
 // 10. PLAYER MOVEMENT
 // ==========================================
 
@@ -513,46 +628,33 @@ document.addEventListener('keyup', (event) => {
 
 const clock = new THREE.Clock();
 
+function playerCollides(x,z) {
+    const list = collisionObstacles.get(currentChapterName) || [];
+    return list.some(box =>
+        Math.abs(x-box.x) < box.hx + .32 &&
+        Math.abs(z-box.z) < box.hz + .32
+    );
+}
 function updateMovement(delta) {
-
     if (!controls.isLocked) return;
-
-    const speed = 4;
-
-    const movement = speed * delta;
-
-    if (keys['KeyW']) {
-        controls.moveForward(movement);
+    const forward = new THREE.Vector3();
+    camera.getWorldDirection(forward);
+    forward.y = 0; forward.normalize();
+    const right = new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize();
+    let dx=0,dz=0;
+    if(keys['KeyW']) { dx+=forward.x; dz+=forward.z; }
+    if(keys['KeyS']) { dx-=forward.x; dz-=forward.z; }
+    if(keys['KeyD']) { dx+=right.x; dz+=right.z; }
+    if(keys['KeyA']) { dx-=right.x; dz-=right.z; }
+    const magnitude=Math.hypot(dx,dz);
+    if(magnitude>0) {
+        const step=4*delta/magnitude;
+        const nextX=THREE.MathUtils.clamp(camera.position.x+dx*step,-5.2,5.2);
+        const nextZ=THREE.MathUtils.clamp(camera.position.z+dz*step,-5.2,5.2);
+        if(!playerCollides(nextX,camera.position.z)) camera.position.x=nextX;
+        if(!playerCollides(camera.position.x,nextZ)) camera.position.z=nextZ;
     }
-
-    if (keys['KeyS']) {
-        controls.moveForward(-movement);
-    }
-
-    if (keys['KeyA']) {
-        controls.moveRight(-movement);
-    }
-
-    if (keys['KeyD']) {
-        controls.moveRight(movement);
-    }
-
-    // Keep player inside the room
-
-    camera.position.x = THREE.MathUtils.clamp(
-        camera.position.x,
-        -5.2,
-        5.2
-    );
-
-    camera.position.z = THREE.MathUtils.clamp(
-        camera.position.z,
-        -5.2,
-        5.2
-    );
-
-    camera.position.y = 1.7;
-
+    camera.position.y=1.7;
 }
 
 // ==========================================
@@ -601,7 +703,8 @@ const collectedClues = new Set(Array.isArray(savedProgress.collectedClues) ? sav
 const clueRecords = [
     { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“If the system recognises me, do not trust its version of the past. The year is 2049. That is the first key.”' },
     { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised the procedure.' },
-    { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' }
+    { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' },
+    { id: 'c4_subject405', chapter: 'SECRET ARCHIVE - SUBJECT 405', position: new THREE.Vector3(-3.3, 1.7, -1.5), title: 'SUBJECT 405 // SEALED NOTE', body: 'The next subject was not a replacement. It was a contingency: a memory seed designed to awaken if Subject 404 ever chose to reboot Mnemosyne.' }
 ];
 
 // Visible, glowing evidence markers so clues can be discovered through exploration.
@@ -648,7 +751,7 @@ function renderJournal() {
     list.innerHTML = entries.length
         ? entries.map(clue => '<article class="journal-entry"><h3>' + clue.title + '</h3><p>' + clue.body + '</p><small>' + clue.chapter + '</small></article>').join('')
         : '<p class="journal-empty">NO EVIDENCE RECOVERED. SEARCH THE FACILITY.</p>';
-    document.getElementById('journal-count').textContent = String(entries.length).padStart(2, '0') + ' / 03';
+    document.getElementById('journal-count').textContent = String(entries.length).padStart(2, '0') + ' / 04';
 }
 function toggleJournal(forceOpen) {
     const panel = document.getElementById('journal-interface');
@@ -687,6 +790,8 @@ function updateChapterHud(chapterNumber, objective) {
 }
 
 function transitionToChapter(chapterName, position, chapterNumber, objective) {
+    startFacilityAudio();
+    playSystemTone(520,.2);
     currentChapterName = chapterName;
     chapterTransition.switchChapter(chapterName, position);
     updateChapterHud(chapterNumber, objective);
@@ -732,6 +837,12 @@ function checkTerminalDistance() {
         const archiveDistance = camera.position.distanceTo(archivePosition);
         const mainframeDistance = camera.position.distanceTo(mainframePosition);
         const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
+        const secretDoorDistance = camera.position.distanceTo(new THREE.Vector3(0,1.7,-4.7));
+        if (mainframeUnlocked && collectedClues.has('c1_voice') && collectedClues.has('c2_trial') && secretDoorDistance < 2.4) {
+            interactionPrompt.textContent = 'PRESS [E] TO ENTER THE SEALED ARCHIVE';
+            interactionPrompt.style.display = 'block';
+            return;
+        }
 
         if (archiveDistance < 2.5) {
             interactionPrompt.textContent = 'PRESS [E] TO ACCESS RESEARCH ARCHIVE';
@@ -748,6 +859,15 @@ function checkTerminalDistance() {
         } else {
             interactionPrompt.style.display = 'none';
         }
+        return;
+    }
+    if (currentChapterName === 'SECRET ARCHIVE - SUBJECT 405') {
+        const clue = clueRecords.find(item => item.chapter === currentChapterName && !collectedClues.has(item.id) && camera.position.distanceTo(item.position) < 2.1);
+        if (clue) { interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + clue.title; interactionPrompt.style.display='block'; return; }
+        const consoleDistance = camera.position.distanceTo(new THREE.Vector3(0,1.7,-3.6));
+        const exitDistance = camera.position.distanceTo(new THREE.Vector3(0,1.7,4.4));
+        interactionPrompt.textContent = consoleDistance < 2.5 ? 'PRESS [E] TO READ SEALED SUBJECT FILE' : exitDistance < 2.5 ? 'PRESS [E] TO RETURN TO FACILITY' : '';
+        interactionPrompt.style.display = interactionPrompt.textContent ? 'block' : 'none';
         return;
     }
     if (currentChapterName === 'CHAPTER 3 - THE TRUTH') {
@@ -776,6 +896,7 @@ document.addEventListener('keydown', (event) => {
         event.preventDefault();
         event.stopImmediatePropagation();
         collectedClues.add(clueToCollect.id);
+        playSystemTone(880,.18);
         if (clueToCollect.marker) clueToCollect.marker.visible = false;
         saveProgress();
         renderJournal();
@@ -851,6 +972,21 @@ document.addEventListener('keydown', (event) => {
             );
         }
     }
+    if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY' && mainframeUnlocked &&
+        collectedClues.has('c1_voice') && collectedClues.has('c2_trial') &&
+        camera.position.distanceTo(new THREE.Vector3(0,1.7,-4.7)) < 2.4) {
+        transitionToChapter('SECRET ARCHIVE - SUBJECT 405',{x:0,y:1.7,z:4.3},2,'SECRET OBJECTIVE: RECOVER THE SUBJECT 405 FILE');
+        return;
+    }
+    if (currentChapterName === 'SECRET ARCHIVE - SUBJECT 405') {
+        if(camera.position.distanceTo(new THREE.Vector3(0,1.7,-3.6))<2.5) {
+            terminalOpen=true; secretInterface.style.display='flex'; controls.unlock(); return;
+        }
+        if(camera.position.distanceTo(new THREE.Vector3(0,1.7,4.4))<2.5) {
+            transitionToChapter('CHAPTER 2 - THE FORGOTTEN FACILITY',{x:0,y:1.7,z:-4.2},2,'OBJECTIVE: ENTER THE MEMORY CORE');
+            return;
+        }
+    }
     if (currentChapterName === 'CHAPTER 3 - THE TRUTH' && camera.position.distanceTo(corePosition) < 3) {
         terminalOpen = true;
         truthInterface.style.display = 'flex';
@@ -864,6 +1000,7 @@ passwordForm.addEventListener('submit', (event) => {
 
     if (terminalInput.value.trim() === '2049') {
         doorUnlocked = true;
+        playSystemTone(740,.3);
         saveProgress();
         terminalFeedback.textContent = 'ACCESS GRANTED // EXIT DOOR UNLOCKED';
         terminalFeedback.className = 'terminal-success';
@@ -877,6 +1014,25 @@ passwordForm.addEventListener('submit', (event) => {
 });
 
 // Chapter 2 mainframe checksum puzzle
+const secretForm = document.getElementById('secret-form');
+const secretCode = document.getElementById('secret-code');
+const secretFeedback = document.getElementById('secret-feedback');
+restrictToFourDigits(secretCode);
+secretForm.addEventListener('submit',(event)=>{
+    event.preventDefault();
+    if(secretCode.value.trim()==='405') {
+        secretFeedback.textContent='SEALED RECORD DECRYPTED // SUBJECT 405 CONFIRMED';
+        playSystemTone(1040,.45);
+        secretFeedback.className='terminal-success';
+        secretForm.querySelector('button').disabled=true;
+        saveProgress();
+    } else {
+        secretFeedback.textContent='ACCESS DENIED // SUBJECT IDENTIFIER INVALID';
+        secretFeedback.className='terminal-warning';
+        secretCode.select();
+    }
+});
+
 const mainframeForm = document.getElementById('mainframe-form');
 const mainframeCode = document.getElementById('mainframe-code');
 const mainframeFeedback = document.getElementById('mainframe-feedback');
@@ -890,6 +1046,7 @@ mainframeForm.addEventListener('submit', (event) => {
     }
     if (mainframeCode.value.trim() === '9402') {
         mainframeUnlocked = true;
+        playSystemTone(980,.35);
         saveProgress();
         mainframeFeedback.textContent = 'EXECUTIVE CLEARANCE ACCEPTED // MAINFRAME ACCESS RESTORED';
         mainframeFeedback.className = 'terminal-success';
@@ -1013,6 +1170,7 @@ closeMainframe.addEventListener('click', () => closeModalAndResume(mainframeInte
 closeTerminal.addEventListener('click', () => closeModalAndResume(terminalInterface));
 
 closeArchive.addEventListener('click', () => closeModalAndResume(archiveInterface));
+closeSecret.addEventListener('click', () => closeModalAndResume(secretInterface));
 
 // ==========================================
 // 11. ANIMATION LOOP
@@ -1025,6 +1183,10 @@ function animate() {
     const delta = Math.min(clock.getDelta(), 0.05);
 
     updateMovement(delta);
+    animatedFans.forEach((fan,index)=>{ fan.rotation.z += delta*(index%2 ? -1.1 : 1.1); });
+    emergencyLights.forEach((light,index)=>{ light.intensity = 2.5 + (Math.sin(clock.elapsedTime*3.1+index)*.5+.5)*2.8; });
+    mainLight.intensity = 32 + Math.sin(clock.elapsedTime*1.7)*2.2;
+    chapter2MainLight.intensity = 32 + Math.sin(clock.elapsedTime*1.45+1)*2.8;
 
     checkTerminalDistance();
 
@@ -1055,6 +1217,7 @@ function animate() {
         }
     }
 
+    secretLamp.intensity = 38 + Math.sin(clock.elapsedTime*2.2)*4;
     renderer.render(scene, camera);
 
 }
