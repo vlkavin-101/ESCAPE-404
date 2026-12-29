@@ -584,9 +584,11 @@ document.addEventListener('keydown', (event) => {
                 'CHAPTER 1 - THE TERMINAL',
                 { x: 0, y: 1.7, z: -4.5 },
                 1,
-                archiveRecovered
-                    ? 'OBJECTIVE: SUBJECT 404 INITIATED THE MEMORY TRANSFER'
-                    : 'OBJECTIVE: EXPLORE THE ROOM'
+                mainframeUnlocked
+                    ? 'CHAPTER 2 COMPLETE: MAINFRAME ACCESS RESTORED'
+                    : archiveRecovered
+                        ? 'OBJECTIVE: SUBJECT 404 INITIATED THE MEMORY TRANSFER'
+                        : 'OBJECTIVE: EXPLORE THE ROOM'
             );
         }
     }
