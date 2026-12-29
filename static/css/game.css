@@ -343,3 +343,28 @@ body {
     background: rgba(0, 8, 7, 0.92);
     pointer-events: auto;
 }
+
+/* Chapter 3 revelation and ending choices */
+#truth-interface, #ending-interface {
+    position: fixed; inset: 0; z-index: 130; display: none;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(1, 5, 12, 0.94); pointer-events: auto;
+}
+.truth-window, .ending-window {
+    border-color: #398dff; background: #07101b;
+    box-shadow: 0 0 42px rgba(45, 125, 255, 0.25);
+}
+.truth-window .archive-header { color: #75b6ff; border-color: #24558b; }
+#close-truth {
+    padding: 5px 12px; border: 1px solid #75b6ff;
+    background: transparent; color: #75b6ff; cursor: pointer;
+}
+.truth-window .archive-content h2, .ending-window .archive-content h2 { color: #75b6ff; }
+.ending-choices { display: grid; gap: 12px; margin-top: 22px; }
+.ending-choices button {
+    padding: 14px 16px; border: 1px solid #398dff;
+    background: #0b2038; color: #b9d8ff; font: bold 12px monospace;
+    letter-spacing: 1px; cursor: pointer; text-align: left;
+}
+.ending-choices button:hover { background: #174477; box-shadow: 0 0 16px rgba(57,141,255,.35); }
+#ending-result { line-height: 2; margin: 22px 0; }
