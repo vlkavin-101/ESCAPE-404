@@ -329,3 +329,17 @@ body {
     color: #ff6262;
     font-weight: bold;
 }
+
+
+/* Chapter 2 mainframe access layer */
+#mainframe-interface {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 8, 7, 0.92);
+    pointer-events: auto;
+}
