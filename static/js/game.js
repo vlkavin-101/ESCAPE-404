@@ -538,7 +538,7 @@ document.addEventListener('keydown', (event) => {
                 'CHAPTER 2 - THE FORGOTTEN FACILITY',
                 { x: 0, y: 1.7, z: 4.5 },
                 2,
-                'OBJECTIVE: INVESTIGATE THE FORGOTTEN FACILITY'
+                'OBJECTIVE: FIND THE RESEARCH ARCHIVE'
             );
         }
         return;
