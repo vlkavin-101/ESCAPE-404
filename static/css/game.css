@@ -218,3 +218,42 @@ body {
     color: #ff3030;
     font-weight: bold;
 }
+
+/* Chapter 1 access-code interface */
+.password-form {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 1px solid #492020;
+}
+.password-form label {
+    display: block;
+    margin-bottom: 10px;
+    color: #ff3030;
+    letter-spacing: 2px;
+    font-size: 12px;
+}
+.password-row {
+    display: flex;
+    gap: 10px;
+}
+.password-row input {
+    min-width: 0;
+    flex: 1;
+    padding: 12px;
+    background: #111;
+    border: 1px solid #733;
+    color: #fff;
+    font: 18px monospace;
+    letter-spacing: 6px;
+}
+.password-row button {
+    padding: 0 20px;
+    background: #a8171d;
+    border: 1px solid #ff3030;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+.password-row button:disabled { opacity: .5; cursor: default; }
+#terminal-feedback { margin-top: 12px; font-size: 12px; }
+.terminal-success { color: #70e39a !important; }
