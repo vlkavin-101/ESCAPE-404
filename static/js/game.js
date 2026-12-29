@@ -689,7 +689,7 @@ mainframeForm.addEventListener('submit', (event) => {
         mainframeFeedback.className = 'terminal-success';
         mainframeForm.querySelector('button').disabled = true;
         document.querySelector('.objective').textContent =
-            'CHAPTER 2 COMPLETE: MAINFRAME ACCESS RESTORED';
+            'CHAPTER 2 COMPLETE: CORE CHAMBER UNLOCKED';
     } else {
         mainframeFeedback.textContent = 'ACCESS DENIED // CHECKSUM INVALID';
         mainframeFeedback.className = 'terminal-warning';
