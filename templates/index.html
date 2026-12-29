@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ESCAPE 404 | The Beginning</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="background"></div>
+    <div class="grid"></div>
+
+    <nav>
+
+        <div class="logo">
+            ESCAPE <span>404</span>
+        </div>
+
+        <div class="status">
+            SYSTEM ONLINE
+        </div>
+
+    </nav>
+
+    <main>
+
+        <div class="subtitle">
+            AN UNKNOWN REALITY AWAITS
+        </div>
+
+        <h1 class="title">
+            ESCAPE <span>404</span>
+        </h1>
+
+        <p class="description">
+            You don't remember how you got here.<br>
+            You don't know who brought you here.<br>
+            But someone knows everything about you.
+        </p>
+
+        <div class="error">
+            ERROR 404 : EXIT NOT FOUND
+        </div>
+
+        <div class="buttons">
+
+            <a href="{{ url_for('game') }}" class="btn primary">
+                INITIALIZE SYSTEM
+            </a>
+
+            <a href="#" class="btn secondary">
+                ABOUT THE GAME
+            </a>
+
+        </div>
+
+    </main>
+
+    <footer>
+
+        <div>PROJECT 404 // CLASSIFIED</div>
+
+        <div>VERSION 0.1.0</div>
+
+    </footer>
+
+</body>
+
+</html>

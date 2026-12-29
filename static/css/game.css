@@ -1,0 +1,220 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    overflow: hidden;
+    background: #000;
+    font-family: Arial, sans-serif;
+}
+
+#game-container {
+    position: fixed;
+    inset: 0;
+}
+
+#game-container canvas {
+    display: block;
+}
+
+#game-ui {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    color: white;
+}
+
+.level-info {
+    position: absolute;
+    top: 25px;
+    left: 30px;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+.level-info span {
+    color: #ff3030;
+}
+
+.objective {
+    position: absolute;
+    top: 60px;
+    left: 30px;
+    color: #aaa;
+    font-size: 12px;
+    letter-spacing: 2px;
+}
+
+#crosshair {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 25px;
+    color: #ff3030;
+    display: none;
+}
+
+#start-screen {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: auto;
+    text-align: center;
+}
+
+#start-screen h1 {
+    font-size: 55px;
+    letter-spacing: 8px;
+    color: #ff3030;
+    margin-bottom: 20px;
+}
+
+#start-screen p {
+    color: #aaa;
+    letter-spacing: 3px;
+    font-size: 13px;
+    margin-bottom: 35px;
+}
+
+#start-button {
+    padding: 16px 40px;
+    background: #d71920;
+    border: 1px solid #ff3030;
+    color: white;
+    font-weight: bold;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+#start-button:hover {
+    background: #ff3030;
+    box-shadow: 0 0 25px #ff3030;
+}
+
+#start-screen .instructions {
+    margin-top: 30px;
+    font-size: 11px;
+    color: #666;
+}
+
+@media (max-width: 600px) {
+    #start-screen h1 {
+        font-size: 30px;
+    }
+
+    .level-info {
+        font-size: 13px;
+    }
+}
+
+/* ==========================================
+   TERMINAL INTERACTION PROMPT
+========================================== */
+
+#interaction-prompt {
+    position: absolute;
+    bottom: 18%;
+    left: 50%;
+    transform: translateX(-50%);
+
+    padding: 12px 24px;
+
+    background: rgba(0, 0, 0, 0.85);
+    border: 1px solid #ff3030;
+
+    color: #ff3030;
+
+    font-family: monospace;
+    font-size: 16px;
+    letter-spacing: 2px;
+
+    text-align: center;
+
+    box-shadow: 0 0 15px rgba(255, 48, 48, 0.3);
+}
+
+/* ==========================================
+   TERMINAL INTERFACE
+========================================== */
+
+#terminal-interface {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: auto;
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.terminal-window {
+    width:  min(750px, 90%);
+    min-height: 400px;
+
+    background: #080808;
+    border: 2px solid #ff3030;
+
+    box-shadow: 0 0 35px rgba(255, 48, 48, 0.35);
+
+    font-family: monospace;
+}
+
+.terminal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 15px 20px;
+
+    background: #1a0808;
+    border-bottom: 1px solid #ff3030;
+
+    color: #ff3030;
+    letter-spacing: 2px;
+}
+
+#close-terminal {
+    background: transparent;
+    border: 1px solid #ff3030;
+    pointer-events: auto;
+    color: #ff3030;
+
+    padding: 5px 12px;
+
+    cursor: pointer;
+}
+
+#close-terminal:hover {
+    background: #ff3030;
+    color: black;
+}
+
+.terminal-content {
+    padding: 30px;
+
+    color: #bdbdbd;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.terminal-highlight {
+    color: #ff3030;
+    font-weight: bold;
+    font-size: 20px;
+}
+
+.terminal-warning {
+    color: #ff3030;
+    font-weight: bold;
+}

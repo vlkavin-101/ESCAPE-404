@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ESCAPE 404 | Level 01</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/game.css') }}">
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module"
+            src="{{ url_for('static', filename='js/game.js') }}">
+    </script>
+
+</head>
+
+<body>
+
+    <div id="game-container"></div>
+
+    <div id="game-ui">
+
+        <div class="level-info">
+            ESCAPE 404 <span>// LEVEL 01</span>
+        </div>
+
+        <div class="objective">
+            OBJECTIVE: EXPLORE THE ROOM
+        </div>
+
+        <div id="crosshair">+</div>
+        <div id="interaction-prompt" style="display: none;">
+            PRESS [E] TO INTERACT
+        </div>
+
+        <!-- TERMINAL INTERFACE -->
+<div id="terminal-interface" style="display: none;">
+
+    <div class="terminal-window">
+
+        <div class="terminal-header">
+            ESCAPE 404 // SYSTEM TERMINAL
+            <button id="close-terminal">X</button>
+        </div>
+
+        <div class="terminal-content">
+
+            <p>> SYSTEM CONNECTION ESTABLISHED</p>
+            <p>> SUBJECT ID: 404</p>
+            <p>> MEMORY STATUS: RESTRICTED</p>
+
+            <br>
+
+            <p class="terminal-highlight">
+                WELCOME BACK, SUBJECT 404.
+            </p>
+
+            <br>
+
+            <p>> You have been offline for 17 years.</p>
+            <p>> Your memories have been classified.</p>
+            <p>> Find the access password to continue.</p>
+
+            <br>
+
+            <p class="terminal-warning">
+                WARNING: UNAUTHORIZED ACCESS DETECTED.
+            </p>
+
+        </div>
+
+    </div>
+
+</div>
+
+        <div id="start-screen">
+
+            <h1>SUBJECT 404</h1>
+
+            <p>YOUR ESCAPE SEQUENCE BEGINS NOW.</p>
+
+            <button id="start-button">
+                ENTER THE ROOM
+            </button>
+
+            <p class="instructions">
+                WASD - MOVE | MOUSE - LOOK AROUND
+            </p>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>
