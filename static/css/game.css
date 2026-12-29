@@ -273,6 +273,8 @@ body {
 }
 .archive-window {
     width: min(760px, 94%);
+    max-height: 90vh;
+    overflow-y: auto;
     border: 1px solid #36d69b;
     background: #07100e;
     box-shadow: 0 0 35px rgba(54, 214, 155, 0.2);
