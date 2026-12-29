@@ -495,3 +495,10 @@ body {
 .journal-empty { color:#8299ad; font-size:12px; letter-spacing:1px; text-align:center; padding:35px 10px; }
 .journal-window footer { display:flex; justify-content:space-between; gap:12px; padding:14px 22px; border-top:1px solid #1a3854; }
 @media(max-width:560px) { #journal-hint { top:90px; right:16px; font-size:8px; } .journal-header { align-items:flex-start; flex-direction:column; } .journal-window footer { flex-direction:column; } }
+
+/* Additional industrial ambience and secret archive panel */
+#secret-interface { position:fixed; inset:0; z-index:215; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(0,4,9,.94); pointer-events:auto; }
+#secret-interface .archive-window { border-color:#388edb; box-shadow:0 0 45px rgba(35,130,220,.22); }
+#secret-interface .archive-header button { margin-left:16px; border:1px solid #478dc8; color:#c7e6ff; background:transparent; padding:8px 12px; cursor:pointer; }
+#secret-interface h2 { color:#8bcaff; text-shadow:0 0 18px rgba(70,160,255,.45); }
+#secret-interface .password-row input { width:110px; }
