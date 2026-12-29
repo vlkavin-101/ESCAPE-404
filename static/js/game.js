@@ -649,8 +649,9 @@ function updateMovement(delta) {
     const magnitude=Math.hypot(dx,dz);
     if(magnitude>0) {
         const step=4*delta/magnitude;
-        const nextX=THREE.MathUtils.clamp(camera.position.x+dx*step,-5.2,5.2);
-        const nextZ=THREE.MathUtils.clamp(camera.position.z+dz*step,-5.2,5.2);
+        const roomLimit = currentChapterName === 'SECRET ARCHIVE - SUBJECT 405' ? 4.2 : 5.2;
+        const nextX=THREE.MathUtils.clamp(camera.position.x+dx*step,-roomLimit,roomLimit);
+        const nextZ=THREE.MathUtils.clamp(camera.position.z+dz*step,-roomLimit,roomLimit);
         if(!playerCollides(nextX,camera.position.z)) camera.position.x=nextX;
         if(!playerCollides(camera.position.x,nextZ)) camera.position.z=nextZ;
     }
