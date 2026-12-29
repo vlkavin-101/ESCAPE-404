@@ -129,6 +129,7 @@ const openingFragments = [
     }
 ];
 let openingFragmentIndex = 0;
+let openingCutsceneCompleted = false;
 
 function renderOpeningFragment() {
     const fragment = openingFragments[openingFragmentIndex];
@@ -142,6 +143,7 @@ function renderOpeningFragment() {
 }
 
 function finishOpeningCutscene() {
+    openingCutsceneCompleted = true;
     cutscene.style.display = 'none';
     startScreen.style.display = 'none';
     controls.lock();
@@ -159,6 +161,12 @@ cutsceneSkip.addEventListener('click', finishOpeningCutscene);
 
 // Start Game opens the story cinematic. The final fragment enters the room.
 startButton.addEventListener('click', () => {
+    // Once the opening has played, this button is only a RESUME control.
+    if (openingCutsceneCompleted) {
+        startScreen.style.display = 'none';
+        controls.lock();
+        return;
+    }
     openingFragmentIndex = 0;
     startScreen.style.display = 'none';
     cutscene.style.display = 'flex';
