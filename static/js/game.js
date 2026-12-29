@@ -85,6 +85,7 @@ const terminalInterface = document.getElementById('terminal-interface');
 const closeTerminal = document.getElementById('close-terminal');
 
 let terminalOpen = false;
+let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
 
 startButton.addEventListener('click', () => {
     controls.lock();
@@ -212,6 +213,12 @@ createWall(0.3, 5, 12, 6, 2.5, 0);
 const chapter1Door = createChapterDoor(
     chapterGroup,
     { x: 0, y: 0, z: -5.7 }
+);
+
+// Chapter 2 return door
+const chapter2Door = createChapterDoor(
+    chapter2Group,
+    { x: 0, y: 0, z: 5.7 }
 );
 
 // ==========================================
@@ -443,62 +450,94 @@ const terminal = createTerminal(chapterGroup);
 
 const terminalPosition = new THREE.Vector3(4, 1.7, 0);
 const doorPosition = new THREE.Vector3(0, 1.7, -4.8);
+const chapter2ReturnPosition = new THREE.Vector3(0, 1.7, 4.8);
 let doorUnlocked = false;
 const terminalInput = document.getElementById('terminal-password');
 const terminalFeedback = document.getElementById('terminal-feedback');
 const passwordForm = document.getElementById('password-form');
 
-function checkTerminalDistance() {
+function updateChapterHud(chapterNumber, objective) {
+    document.querySelector('.level-info').innerHTML =
+        `ESCAPE 404 <span>// LEVEL 0${chapterNumber}</span>`;
+    document.querySelector('.objective').textContent = objective;
+    startButton.textContent = 'RESUME';
+}
 
+function transitionToChapter(chapterName, position, chapterNumber, objective) {
+    currentChapterName = chapterName;
+    chapterTransition.switchChapter(chapterName, position);
+    updateChapterHud(chapterNumber, objective);
+}
+
+function checkTerminalDistance() {
     if (!controls.isLocked || terminalOpen) {
         interactionPrompt.style.display = 'none';
         return;
     }
 
-    const terminalDistance = camera.position.distanceTo(terminalPosition);
-    const doorDistance = camera.position.distanceTo(doorPosition);
+    if (currentChapterName === 'CHAPTER 1 - THE TERMINAL') {
+        const terminalDistance = camera.position.distanceTo(terminalPosition);
+        const doorDistance = camera.position.distanceTo(doorPosition);
 
-    if (terminalDistance < 2.8) {
-        interactionPrompt.textContent = 'PRESS [E] TO ACCESS TERMINAL';
-        interactionPrompt.style.display = 'block';
-    } else if (doorDistance < 2.5) {
-        interactionPrompt.textContent = doorUnlocked
-            ? 'PRESS [E] TO ENTER CHAPTER 2'
-            : 'ACCESS DENIED // TERMINAL CLEARANCE REQUIRED';
-        interactionPrompt.style.display = 'block';
-    } else {
-        interactionPrompt.style.display = 'none';
-    }
-
-}
-
-// Unified interaction handler: terminal and chapter door
-document.addEventListener('keydown', (event) => {
-
-    if (event.code !== 'KeyE' || !controls.isLocked || terminalOpen) return;
-
-    const terminalDistance = camera.position.distanceTo(terminalPosition);
-    const doorDistance = camera.position.distanceTo(doorPosition);
-
-    if (terminalDistance < 2.8) {
-        terminalOpen = true;
-        terminalInterface.style.display = 'flex';
-        terminalInput.focus();
-        controls.unlock();
+        if (terminalDistance < 2.8) {
+            interactionPrompt.textContent = 'PRESS [E] TO ACCESS TERMINAL';
+            interactionPrompt.style.display = 'block';
+        } else if (doorDistance < 2.5) {
+            interactionPrompt.textContent = doorUnlocked
+                ? 'PRESS [E] TO ENTER CHAPTER 2'
+                : 'ACCESS DENIED // TERMINAL CLEARANCE REQUIRED';
+            interactionPrompt.style.display = 'block';
+        } else {
+            interactionPrompt.style.display = 'none';
+        }
         return;
     }
 
-    if (doorDistance < 2.5 && doorUnlocked) {
-        chapterTransition.switchChapter(
-            'CHAPTER 2 - THE FORGOTTEN FACILITY',
-            { x: 0, y: 1.7, z: 4.5 }
-        );
-        document.querySelector('.level-info').innerHTML =
-            'ESCAPE 404 <span>// LEVEL 02</span>';
-        document.querySelector('.objective').textContent =
-            'OBJECTIVE: INVESTIGATE THE FORGOTTEN FACILITY';
+    if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+        const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
+        interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE TERMINAL';
+        interactionPrompt.style.display = returnDistance < 2.5 ? 'block' : 'none';
+    }
+}
+
+// Chapter-aware interaction handler
+document.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyE' || event.repeat || !controls.isLocked || terminalOpen) return;
+
+    if (currentChapterName === 'CHAPTER 1 - THE TERMINAL') {
+        const terminalDistance = camera.position.distanceTo(terminalPosition);
+        const doorDistance = camera.position.distanceTo(doorPosition);
+
+        if (terminalDistance < 2.8) {
+            terminalOpen = true;
+            terminalInterface.style.display = 'flex';
+            terminalInput.focus();
+            controls.unlock();
+            return;
+        }
+
+        if (doorDistance < 2.5 && doorUnlocked) {
+            transitionToChapter(
+                'CHAPTER 2 - THE FORGOTTEN FACILITY',
+                { x: 0, y: 1.7, z: 4.5 },
+                2,
+                'OBJECTIVE: INVESTIGATE THE FORGOTTEN FACILITY'
+            );
+        }
+        return;
     }
 
+    if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+        const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
+        if (returnDistance < 2.5) {
+            transitionToChapter(
+                'CHAPTER 1 - THE TERMINAL',
+                { x: 0, y: 1.7, z: -4.5 },
+                1,
+                'OBJECTIVE: EXPLORE THE ROOM'
+            );
+        }
+    }
 });
 
 // Chapter 1 access code puzzle
@@ -530,6 +569,7 @@ closeTerminal.addEventListener('click', () => {
     crosshair.style.display = 'none';
 
     startScreen.style.display = 'flex';
+    startButton.textContent = 'RESUME';
 
 });
 
