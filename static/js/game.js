@@ -5,6 +5,7 @@ import { loadModel } from './loaders/modelLoader.js';
 import { ChapterManager } from './systems/chapterManager.js';
 import { ChapterTransition } from './systems/chapterTransition.js';
 import { createChapterDoor } from './objects/chapterDoor.js';
+import { createResearchConsole } from './objects/researchConsole.js';
 
 // ==========================================
 // 1. SCENE SETUP
@@ -83,6 +84,8 @@ const crosshair = document.getElementById('crosshair');
 const interactionPrompt = document.getElementById('interaction-prompt');
 const terminalInterface = document.getElementById('terminal-interface');
 const closeTerminal = document.getElementById('close-terminal');
+const archiveInterface = document.getElementById('archive-interface');
+const closeArchive = document.getElementById('close-archive');
 
 let terminalOpen = false;
 let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
@@ -438,6 +441,9 @@ loadModel(
     { x: 0, y: 0, z: 0 }
 );
 
+// Chapter 2 research archive interactable
+createResearchConsole(chapter2Group);
+
 // ==========================================
 // 11. COMPUTER TERMINAL
 // ==========================================
@@ -451,7 +457,9 @@ const terminal = createTerminal(chapterGroup);
 const terminalPosition = new THREE.Vector3(4, 1.7, 0);
 const doorPosition = new THREE.Vector3(0, 1.7, -4.8);
 const chapter2ReturnPosition = new THREE.Vector3(0, 1.7, 4.8);
+const archivePosition = new THREE.Vector3(-4.45, 1.7, 0);
 let doorUnlocked = false;
+let archiveRecovered = false;
 const terminalInput = document.getElementById('terminal-password');
 const terminalFeedback = document.getElementById('terminal-feedback');
 const passwordForm = document.getElementById('password-form');
@@ -494,9 +502,18 @@ function checkTerminalDistance() {
     }
 
     if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+        const archiveDistance = camera.position.distanceTo(archivePosition);
         const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
-        interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE TERMINAL';
-        interactionPrompt.style.display = returnDistance < 2.5 ? 'block' : 'none';
+
+        if (!archiveRecovered && archiveDistance < 2.5) {
+            interactionPrompt.textContent = 'PRESS [E] TO ACCESS RESEARCH ARCHIVE';
+            interactionPrompt.style.display = 'block';
+        } else if (returnDistance < 2.5) {
+            interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE TERMINAL';
+            interactionPrompt.style.display = 'block';
+        } else {
+            interactionPrompt.style.display = 'none';
+        }
     }
 }
 
@@ -528,13 +545,27 @@ document.addEventListener('keydown', (event) => {
     }
 
     if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+        const archiveDistance = camera.position.distanceTo(archivePosition);
         const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
+
+        if (!archiveRecovered && archiveDistance < 2.5) {
+            terminalOpen = true;
+            archiveInterface.style.display = 'flex';
+            controls.unlock();
+            archiveRecovered = true;
+            document.querySelector('.objective').textContent =
+                'OBJECTIVE: RETURN TO THE TERMINAL WITH THE RECOVERED FILE';
+            return;
+        }
+
         if (returnDistance < 2.5) {
             transitionToChapter(
                 'CHAPTER 1 - THE TERMINAL',
                 { x: 0, y: 1.7, z: -4.5 },
                 1,
-                'OBJECTIVE: EXPLORE THE ROOM'
+                archiveRecovered
+                    ? 'OBJECTIVE: SUBJECT 404 INITIATED THE MEMORY TRANSFER'
+                    : 'OBJECTIVE: EXPLORE THE ROOM'
             );
         }
     }
@@ -571,6 +602,14 @@ closeTerminal.addEventListener('click', () => {
     startScreen.style.display = 'flex';
     startButton.textContent = 'RESUME';
 
+});
+
+closeArchive.addEventListener('click', () => {
+    terminalOpen = false;
+    archiveInterface.style.display = 'none';
+    interactionPrompt.style.display = 'none';
+    startScreen.style.display = 'flex';
+    startButton.textContent = 'RESUME';
 });
 
 // ==========================================
