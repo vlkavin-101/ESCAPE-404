@@ -143,7 +143,8 @@ function renderOpeningFragment() {
 
 function finishOpeningCutscene() {
     cutscene.style.display = 'none';
-    startScreen.style.display = 'flex';
+    startScreen.style.display = 'none';
+    controls.lock();
 }
 
 cutsceneNext.addEventListener('click', () => {
@@ -156,15 +157,12 @@ cutsceneNext.addEventListener('click', () => {
 });
 cutsceneSkip.addEventListener('click', finishOpeningCutscene);
 
-// Developer slate transitions into the story cinematic, then the game title screen.
-window.setTimeout(() => {
+// Start Game opens the story cinematic. The final fragment enters the room.
+startButton.addEventListener('click', () => {
+    openingFragmentIndex = 0;
+    startScreen.style.display = 'none';
     cutscene.style.display = 'flex';
     renderOpeningFragment();
-}, 4900);
-
-
-startButton.addEventListener('click', () => {
-    controls.lock();
 });
 
 controls.addEventListener('lock', () => {
@@ -583,6 +581,19 @@ const terminalInput = document.getElementById('terminal-password');
 const terminalFeedback = document.getElementById('terminal-feedback');
 const passwordForm = document.getElementById('password-form');
 
+function restrictToFourDigits(input) {
+    input.addEventListener('input', () => {
+        input.value = input.value.replace(/\\D/g, '').slice(0, 4);
+    });
+    input.addEventListener('keydown', (event) => {
+        if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+            event.preventDefault();
+        }
+    });
+}
+restrictToFourDigits(terminalInput);
+
+
 function updateChapterHud(chapterNumber, objective) {
     document.querySelector('.level-info').innerHTML =
         `ESCAPE 404 <span>// LEVEL 0${chapterNumber}</span>`;
@@ -658,10 +669,11 @@ document.addEventListener('keydown', (event) => {
         const doorDistance = camera.position.distanceTo(doorPosition);
 
         if (terminalDistance < 2.8) {
+            event.preventDefault();
             terminalOpen = true;
             terminalInterface.style.display = 'flex';
-            terminalInput.focus();
             controls.unlock();
+            window.setTimeout(() => terminalInput.focus(), 100);
             return;
         }
 
@@ -698,10 +710,11 @@ document.addEventListener('keydown', (event) => {
             return;
         }
         if (mainframeDistance < 2.5 && !mainframeUnlocked) {
+            event.preventDefault();
             terminalOpen = true;
             mainframeInterface.style.display = 'flex';
-            document.getElementById('mainframe-code').focus();
             controls.unlock();
+            window.setTimeout(() => mainframeCode.focus(), 100);
             return;
         }
 
@@ -746,6 +759,8 @@ passwordForm.addEventListener('submit', (event) => {
 const mainframeForm = document.getElementById('mainframe-form');
 const mainframeCode = document.getElementById('mainframe-code');
 const mainframeFeedback = document.getElementById('mainframe-feedback');
+restrictToFourDigits(mainframeCode);
+
 mainframeForm.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!archiveRecovered) {
@@ -765,12 +780,17 @@ mainframeForm.addEventListener('submit', (event) => {
         mainframeCode.select();
     }
 });
-closeTruth.addEventListener('click', () => {
+function closeModalAndResume(modal) {
+    modal.style.display = 'none';
     terminalOpen = false;
-    truthInterface.style.display = 'none';
-    startScreen.style.display = 'flex';
-    startButton.textContent = 'RESUME';
-});
+    interactionPrompt.style.display = 'none';
+    startScreen.style.display = 'none';
+    // The close-button click is a direct user gesture, so the pointer can be
+    // locked again immediately without sending the player to the pause screen.
+    controls.lock();
+}
+
+closeTruth.addEventListener('click', () => closeModalAndResume(truthInterface));
 
 function formatPlayTime(milliseconds) {
     const totalSeconds = Math.floor(milliseconds / 1000);
@@ -857,36 +877,12 @@ document.getElementById('play-again-button').addEventListener('click', () => {
     window.location.reload();
 });
 
-closeMainframe.addEventListener('click', () => {
-    terminalOpen = false;
-    mainframeInterface.style.display = 'none';
-    startScreen.style.display = 'flex';
-    startButton.textContent = 'RESUME';
-});
+closeMainframe.addEventListener('click', () => closeModalAndResume(mainframeInterface));
 
 // Close terminal
-closeTerminal.addEventListener('click', () => {
+closeTerminal.addEventListener('click', () => closeModalAndResume(terminalInterface));
 
-    terminalOpen = false;
-
-    terminalInterface.style.display = 'none';
-
-    interactionPrompt.style.display = 'none';
-
-    crosshair.style.display = 'none';
-
-    startScreen.style.display = 'flex';
-    startButton.textContent = 'RESUME';
-
-});
-
-closeArchive.addEventListener('click', () => {
-    terminalOpen = false;
-    archiveInterface.style.display = 'none';
-    interactionPrompt.style.display = 'none';
-    startScreen.style.display = 'flex';
-    startButton.textContent = 'RESUME';
-});
+closeArchive.addEventListener('click', () => closeModalAndResume(archiveInterface));
 
 // ==========================================
 // 11. ANIMATION LOOP
