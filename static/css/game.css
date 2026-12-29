@@ -475,3 +475,23 @@ body {
   .cutscene-grid,.cutscene-ring,.cutscene-core { animation:none; }
   .cutscene-content { animation:none; }
 }
+
+
+/* Evidence journal and persistent progress UI */
+#journal-hint { position:absolute; right:26px; top:28px; color:#8fa8bd; font:10px monospace; letter-spacing:2px; opacity:.8; }
+#journal-interface { position:fixed; inset:0; z-index:210; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(1,5,10,.94); pointer-events:auto; color:#dceafa; font-family:monospace; }
+.journal-window { width:min(780px,94vw); max-height:85vh; overflow:auto; border:1px solid #398dff; background:linear-gradient(145deg,#091522,#03080e); box-shadow:0 0 42px rgba(45,125,255,.22); }
+.journal-header { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:18px 22px; border-bottom:1px solid #244d76; }
+.journal-header div { display:grid; gap:8px; }
+.journal-header span,.journal-window footer { color:#6e91b2; font-size:9px; letter-spacing:2px; }
+.journal-header strong { color:#dceafa; font-size:13px; letter-spacing:2px; }
+.journal-header strong b { color:#70b8ff; margin-left:10px; }
+#close-journal { border:1px solid #398dff; background:transparent; color:#a9d4ff; padding:10px 13px; font:10px monospace; cursor:pointer; }
+.journal-entries { display:grid; gap:12px; padding:22px; }
+.journal-entry { padding:17px; border-left:2px solid #398dff; background:rgba(39,106,164,.1); }
+.journal-entry h3 { margin-bottom:10px; color:#79bdff; font-size:12px; letter-spacing:2px; }
+.journal-entry p { color:#c1d2e1; font-size:13px; line-height:1.8; }
+.journal-entry small { display:block; margin-top:12px; color:#617f9b; font-size:9px; letter-spacing:1px; }
+.journal-empty { color:#8299ad; font-size:12px; letter-spacing:1px; text-align:center; padding:35px 10px; }
+.journal-window footer { display:flex; justify-content:space-between; gap:12px; padding:14px 22px; border-top:1px solid #1a3854; }
+@media(max-width:560px) { #journal-hint { top:90px; right:16px; font-size:8px; } .journal-header { align-items:flex-start; flex-direction:column; } .journal-window footer { flex-direction:column; } }
