@@ -12,9 +12,18 @@ const scene = new THREE.Scene();
 // CHAPTER MANAGEMENT
 const chapterManager = new ChapterManager(scene);
 
-chapterManager.setChapter('CHAPTER 1 - THE TERMINAL');
-// CHAPTER 1 OBJECT GROUP
-const chapterGroup = chapterManager.chapterGroup;
+// CREATE CHAPTER 1
+const chapterGroup = chapterManager.createChapter(
+    'CHAPTER 1 - THE TERMINAL'
+);
+
+// CREATE CHAPTER 2
+const chapter2Group = chapterManager.createChapter(
+    'CHAPTER 2 - THE FORGOTTEN FACILITY'
+);
+
+// LOAD CHAPTER 1
+chapterManager.loadChapter('CHAPTER 1 - THE TERMINAL');
 
 scene.background = new THREE.Color(0x080808);
 
@@ -123,6 +132,31 @@ floor.receiveShadow = true;
 chapterGroup.add(floor);
 
 // ==========================================
+// CHAPTER 2 - FLOOR
+// ==========================================
+
+const chapter2FloorGeometry = new THREE.PlaneGeometry(
+    roomWidth,
+    roomDepth
+);
+
+const chapter2FloorMaterial = new THREE.MeshStandardMaterial({
+    color: 0x252525,
+    roughness: 0.9
+});
+
+const chapter2Floor = new THREE.Mesh(
+    chapter2FloorGeometry,
+    chapter2FloorMaterial
+);
+
+chapter2Floor.rotation.x = -Math.PI / 2;
+chapter2Floor.position.y = 0;
+chapter2Floor.receiveShadow = true;
+
+chapter2Group.add(chapter2Floor);
+
+// ==========================================
 // 7. WALLS
 // ==========================================
 
@@ -166,6 +200,48 @@ createWall(0.3, 5, 12, -6, 2.5, 0);
 createWall(0.3, 5, 12, 6, 2.5, 0);
 
 // ==========================================
+// CHAPTER 2 - WALLS
+// ==========================================
+
+const chapter2WallMaterial = new THREE.MeshStandardMaterial({
+    color: 0x292929,
+    roughness: 0.85
+});
+
+function createChapter2Wall(width, height, depth, x, y, z) {
+
+    const geometry = new THREE.BoxGeometry(
+        width,
+        height,
+        depth
+    );
+
+    const wall = new THREE.Mesh(
+        geometry,
+        chapter2WallMaterial
+    );
+
+    wall.position.set(x, y, z);
+
+    wall.castShadow = true;
+    wall.receiveShadow = true;
+
+    chapter2Group.add(wall);
+}
+
+// Back wall
+createChapter2Wall(12, 5, 0.3, 0, 2.5, -6);
+
+// Front wall
+createChapter2Wall(12, 5, 0.3, 0, 2.5, 6);
+
+// Left wall
+createChapter2Wall(0.3, 5, 12, -6, 2.5, 0);
+
+// Right wall
+createChapter2Wall(0.3, 5, 12, 6, 2.5, 0);
+
+// ==========================================
 // 8. CEILING
 // ==========================================
 
@@ -185,6 +261,27 @@ ceiling.rotation.x = Math.PI / 2;
 ceiling.position.y = 5;
 
 chapterGroup.add(ceiling);
+
+// ==========================================
+// CHAPTER 2 - CEILING
+// ==========================================
+
+const chapter2CeilingGeometry = new THREE.PlaneGeometry(12, 12);
+
+const chapter2CeilingMaterial = new THREE.MeshStandardMaterial({
+    color: 0x151515,
+    side: THREE.DoubleSide
+});
+
+const chapter2Ceiling = new THREE.Mesh(
+    chapter2CeilingGeometry,
+    chapter2CeilingMaterial
+);
+
+chapter2Ceiling.rotation.x = Math.PI / 2;
+chapter2Ceiling.position.y = 5;
+
+chapter2Group.add(chapter2Ceiling);
 
 // ==========================================
 // 9. LIGHTING
@@ -218,6 +315,38 @@ const secondaryLight = new THREE.PointLight(
 secondaryLight.position.set(3, 3.5, -3);
 
 chapterGroup.add(secondaryLight);
+
+// ==========================================
+// CHAPTER 2 - LIGHTING
+// ==========================================
+
+const chapter2AmbientLight = new THREE.AmbientLight(
+    0xffffff,
+    0.6
+);
+
+chapter2Group.add(chapter2AmbientLight);
+
+const chapter2MainLight = new THREE.PointLight(
+    0xff3030,
+    35,
+    15
+);
+
+chapter2MainLight.position.set(0, 3.8, 0);
+chapter2MainLight.castShadow = true;
+
+chapter2Group.add(chapter2MainLight);
+
+const chapter2SecondaryLight = new THREE.PointLight(
+    0xffffff,
+    30,
+    15
+);
+
+chapter2SecondaryLight.position.set(3, 3.5, -3);
+
+chapter2Group.add(chapter2SecondaryLight);
 
 // ==========================================
 // 10. PLAYER MOVEMENT
@@ -282,7 +411,7 @@ function updateMovement(delta) {
 // ==========================================
 
 loadModel(
-    chapterGroup,
+    chapter2Group,
     '/static/models/environment/chapter2/laboratory.glb',
     { x: 0, y: 0, z: 0 }
 );
