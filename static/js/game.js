@@ -696,6 +696,7 @@ let archiveRecovered = false;
 const SAVE_KEY = 'escape404-progress-v1';
 let savedProgress = {};
 try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
+let secretFileDecrypted = Boolean(savedProgress.secretFileDecrypted);
 doorUnlocked = Boolean(savedProgress.doorUnlocked);
 mainframeUnlocked = Boolean(savedProgress.mainframeUnlocked);
 archiveRecovered = Boolean(savedProgress.archiveRecovered);
@@ -737,7 +738,7 @@ clueRecords.forEach((clue, index) => {
 });
 function saveProgress() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-        doorUnlocked, mainframeUnlocked, archiveRecovered,
+        doorUnlocked, mainframeUnlocked, archiveRecovered, secretFileDecrypted,
         collectedClues: Array.from(collectedClues),
         savedAt: new Date().toISOString()
     }));
@@ -1018,9 +1019,17 @@ const secretForm = document.getElementById('secret-form');
 const secretCode = document.getElementById('secret-code');
 const secretFeedback = document.getElementById('secret-feedback');
 restrictToFourDigits(secretCode);
+if (secretFileDecrypted) {
+    secretFeedback.textContent = 'SEALED RECORD DECRYPTED // SUBJECT 405 CONFIRMED';
+    secretFeedback.className = 'terminal-success';
+    secretCode.value = '405';
+    secretCode.disabled = true;
+    secretForm.querySelector('button').disabled = true;
+}
 secretForm.addEventListener('submit',(event)=>{
     event.preventDefault();
     if(secretCode.value.trim()==='405') {
+        secretFileDecrypted = true;
         secretFeedback.textContent='SEALED RECORD DECRYPTED // SUBJECT 405 CONFIRMED';
         playSystemTone(1040,.45);
         secretFeedback.className='terminal-success';
