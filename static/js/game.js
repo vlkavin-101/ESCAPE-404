@@ -500,6 +500,13 @@ document.addEventListener('keydown', (event) => {
     keys[event.code] = true;
 });
 
+document.addEventListener('keydown', (event) => {
+    if (event.code === 'KeyJ' && !event.repeat && !endingChosen) {
+        event.preventDefault();
+        toggleJournal();
+    }
+});
+
 document.addEventListener('keyup', (event) => {
     keys[event.code] = false;
 });
@@ -582,6 +589,47 @@ let endingChosen = false;
 let mainframeUnlocked = false;
 let doorUnlocked = false;
 let archiveRecovered = false;
+
+// Persistent evidence and progression. Saves locally in this browser.
+const SAVE_KEY = 'escape404-progress-v1';
+let savedProgress = {};
+try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
+doorUnlocked = Boolean(savedProgress.doorUnlocked);
+mainframeUnlocked = Boolean(savedProgress.mainframeUnlocked);
+archiveRecovered = Boolean(savedProgress.archiveRecovered);
+const collectedClues = new Set(Array.isArray(savedProgress.collectedClues) ? savedProgress.collectedClues : []);
+const clueRecords = [
+    { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“If the system recognises me, do not trust its version of the past. The year is 2049. That is the first key.”' },
+    { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised the procedure.' },
+    { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' }
+];
+function saveProgress() {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+        doorUnlocked, mainframeUnlocked, archiveRecovered,
+        collectedClues: Array.from(collectedClues),
+        savedAt: new Date().toISOString()
+    }));
+    const status = document.getElementById('save-status');
+    if (status) status.textContent = 'LOCAL SAVE // ' + new Date().toLocaleTimeString();
+}
+function renderJournal() {
+    const list = document.getElementById('journal-entries');
+    if (!list) return;
+    const entries = clueRecords.filter(clue => collectedClues.has(clue.id));
+    list.innerHTML = entries.length
+        ? entries.map(clue => '<article class="journal-entry"><h3>' + clue.title + '</h3><p>' + clue.body + '</p><small>' + clue.chapter + '</small></article>').join('')
+        : '<p class="journal-empty">NO EVIDENCE RECOVERED. SEARCH THE FACILITY.</p>';
+    document.getElementById('journal-count').textContent = String(entries.length).padStart(2, '0') + ' / 03';
+}
+function toggleJournal(forceOpen) {
+    const panel = document.getElementById('journal-interface');
+    if (!panel) return;
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.style.display !== 'flex';
+    panel.style.display = shouldOpen ? 'flex' : 'none';
+    if (shouldOpen) { renderJournal(); controls.unlock(); terminalOpen = true; }
+    else { terminalOpen = false; controls.lock(); }
+}
+
 const gameStartedAt = Date.now();
 let endingCinematic = null;
 let creditsTimer = null;
@@ -622,6 +670,12 @@ function checkTerminalDistance() {
     }
 
     if (currentChapterName === 'CHAPTER 1 - THE TERMINAL') {
+        const nearbyClue = clueRecords.find(clue => clue.chapter === currentChapterName && !collectedClues.has(clue.id) && camera.position.distanceTo(clue.position) < 2.1);
+        if (nearbyClue) {
+            interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + nearbyClue.title;
+            interactionPrompt.style.display = 'block';
+            return;
+        }
         const terminalDistance = camera.position.distanceTo(terminalPosition);
         const doorDistance = camera.position.distanceTo(doorPosition);
 
@@ -640,6 +694,12 @@ function checkTerminalDistance() {
     }
 
     if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+        const nearbyClue = clueRecords.find(clue => clue.chapter === currentChapterName && !collectedClues.has(clue.id) && camera.position.distanceTo(clue.position) < 2.1);
+        if (nearbyClue) {
+            interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + nearbyClue.title;
+            interactionPrompt.style.display = 'block';
+            return;
+        }
         const archiveDistance = camera.position.distanceTo(archivePosition);
         const mainframeDistance = camera.position.distanceTo(mainframePosition);
         const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
@@ -662,6 +722,12 @@ function checkTerminalDistance() {
         return;
     }
     if (currentChapterName === 'CHAPTER 3 - THE TRUTH') {
+        const nearbyClue = clueRecords.find(clue => clue.chapter === currentChapterName && !collectedClues.has(clue.id) && camera.position.distanceTo(clue.position) < 2.1);
+        if (nearbyClue) {
+            interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + nearbyClue.title;
+            interactionPrompt.style.display = 'block';
+            return;
+        }
         const nearCore = camera.position.distanceTo(corePosition) < 3;
         interactionPrompt.textContent = nearCore ? 'PRESS [E] TO ACCESS THE MEMORY CORE' : '';
         interactionPrompt.style.display = nearCore ? 'block' : 'none';
@@ -671,6 +737,21 @@ function checkTerminalDistance() {
 // Chapter-aware interaction handler
 document.addEventListener('keydown', (event) => {
     if (event.code !== 'KeyE' || event.repeat || !controls.isLocked || terminalOpen) return;
+
+    const clueToCollect = clueRecords.find(clue =>
+        clue.chapter === currentChapterName &&
+        !collectedClues.has(clue.id) &&
+        camera.position.distanceTo(clue.position) < 2.1
+    );
+    if (clueToCollect) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        collectedClues.add(clueToCollect.id);
+        saveProgress();
+        renderJournal();
+        interactionPrompt.textContent = 'EVIDENCE RECOVERED // PRESS J TO REVIEW';
+        return;
+    }
 
     if (currentChapterName === 'CHAPTER 1 - THE TERMINAL') {
         const terminalDistance = camera.position.distanceTo(terminalPosition);
@@ -707,6 +788,7 @@ document.addEventListener('keydown', (event) => {
             controls.unlock();
             if (!archiveRecovered) {
                 archiveRecovered = true;
+                saveProgress();
                 document.querySelector('.objective').textContent =
                     'OBJECTIVE: USE THE ARCHIVE CHECKSUM AT THE MAINFRAME';
             }
@@ -752,6 +834,7 @@ passwordForm.addEventListener('submit', (event) => {
 
     if (terminalInput.value.trim() === '2049') {
         doorUnlocked = true;
+        saveProgress();
         terminalFeedback.textContent = 'ACCESS GRANTED // EXIT DOOR UNLOCKED';
         terminalFeedback.className = 'terminal-success';
         terminalInput.disabled = true;
@@ -777,6 +860,7 @@ mainframeForm.addEventListener('submit', (event) => {
     }
     if (mainframeCode.value.trim() === '9402') {
         mainframeUnlocked = true;
+        saveProgress();
         mainframeFeedback.textContent = 'EXECUTIVE CLEARANCE ACCEPTED // MAINFRAME ACCESS RESTORED';
         mainframeFeedback.className = 'terminal-success';
         mainframeForm.querySelector('button').disabled = true;
@@ -882,8 +966,16 @@ document.getElementById('skip-credits').addEventListener('click', () => {
 });
 
 document.getElementById('play-again-button').addEventListener('click', () => {
+    localStorage.removeItem(SAVE_KEY);
     window.location.reload();
 });
+
+document.getElementById('close-journal').addEventListener('click', () => toggleJournal(false));
+renderJournal();
+if (savedProgress.savedAt) {
+    const saveStatus = document.getElementById('save-status');
+    if (saveStatus) saveStatus.textContent = 'LOCAL SAVE RESTORED';
+}
 
 closeMainframe.addEventListener('click', () => closeModalAndResume(mainframeInterface));
 
