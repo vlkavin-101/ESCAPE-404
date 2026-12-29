@@ -108,9 +108,33 @@
                     <p>> The memory-continuity trial has entered its final phase.</p>
                     <p>> SUBJECT 404 was not selected by the review board.</p>
                     <p>> Subject 404 initiated the protocol and authorised the first memory transfer.</p>
-                    <p>> The original authorisation record has been moved to the central mainframe.</p>
+                    <p>> The original authorisation record has been moved to the central mainframe.</p>\n                    <p>> RECOVERY NOTE: The executive checksum was inverted before storage. RESTORE ORDER: 9 - 4 - 0 - 2.</p>
                     <p class="archive-warning">NOTICE: ACCESS TO THE MAINFRAME REQUIRES EXECUTIVE CLEARANCE.</p>
                     <p class="archive-signature">END OF RECOVERED FILE // ARCHIVE INTEGRITY 62%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHAPTER 2 MAINFRAME ACCESS -->
+        <div id="mainframe-interface" style="display: none;">
+            <div class="archive-window">
+                <div class="archive-header">
+                    CENTRAL MAINFRAME // EXECUTIVE CLEARANCE
+                    <button id="close-mainframe" type="button">X</button>
+                </div>
+                <div class="archive-content">
+                    <p class="archive-classification">SECURITY GATE // LEVEL OMEGA</p>
+                    <h2>AUTHORISATION REQUIRED</h2>
+                    <p>> The original memory-transfer record is stored here.</p>
+                    <p>> Enter the four-digit checksum recovered from the research archive.</p>
+                    <form id="mainframe-form" class="password-form">
+                        <label for="mainframe-code">EXECUTIVE CHECKSUM</label>
+                        <div class="password-row">
+                            <input id="mainframe-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----" aria-label="Executive checksum">
+                            <button type="submit">AUTHORISE</button>
+                        </div>
+                        <p id="mainframe-feedback" aria-live="polite">STATUS: LOCKED</p>
+                    </form>
                 </div>
             </div>
         </div>
