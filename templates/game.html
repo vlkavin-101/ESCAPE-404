@@ -40,6 +40,7 @@
         </div>
 
         <div id="crosshair">+</div>
+        <div id="journal-hint">[J] FIELD JOURNAL</div>
         <div id="interaction-prompt" style="display: none;">
             PRESS [E] TO INTERACT
         </div>
@@ -198,6 +199,17 @@
                 <button id="play-again-button" class="ending-action" type="button">RESTART EXPERIENCE</button>
             </div>
         </div>
+        <div id="journal-interface" aria-label="Recovered evidence journal" style="display:none;">
+            <section class="journal-window">
+                <header class="journal-header">
+                    <div><span>MNEMOSYNE // FIELD NOTES</span><strong>RECOVERED EVIDENCE <b id="journal-count">00 / 03</b></strong></div>
+                    <button id="close-journal" type="button">CLOSE [J]</button>
+                </header>
+                <div id="journal-entries" class="journal-entries"></div>
+                <footer><span id="save-status">LOCAL SAVE // ACTIVE</span><span>PROGRESS SAVES AUTOMATICALLY</span></footer>
+            </section>
+        </div>
+
         <div id="developer-intro" aria-label="Game credits">
             <div class="intro-scan"></div>
             <p class="intro-overline">A CLASSIFIED EXPERIENCE</p>
