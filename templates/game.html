@@ -199,10 +199,27 @@
                 <button id="play-again-button" class="ending-action" type="button">RESTART EXPERIENCE</button>
             </div>
         </div>
+        <div id="secret-interface" style="display:none;">
+            <div class="archive-window">
+                <div class="archive-header">MNEMOSYNE // SEALED SUBJECT FILE <button id="close-secret" type="button">X</button></div>
+                <div class="archive-content">
+                    <p class="archive-classification">HIDDEN RECORD // NOT INDEXED</p>
+                    <h2>SUBJECT 405</h2>
+                    <p>> This file was written for the event that Subject 404 rejected every available outcome.</p>
+                    <p>> The next subject is a contingency memory seed, not a human replacement.</p>
+                    <p>> Its activation identifier is the number immediately following your designation.</p>
+                    <form id="secret-form" class="password-form">
+                        <label for="secret-code">ENTER SUBJECT IDENTIFIER</label>
+                        <div class="password-row"><input id="secret-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="---"><button type="submit">DECRYPT</button></div>
+                        <p id="secret-feedback" aria-live="polite">STATUS: SEALED</p>
+                    </form>
+                </div>
+            </div>
+        </div>
         <div id="journal-interface" aria-label="Recovered evidence journal" style="display:none;">
             <section class="journal-window">
                 <header class="journal-header">
-                    <div><span>MNEMOSYNE // FIELD NOTES</span><strong>RECOVERED EVIDENCE <b id="journal-count">00 / 03</b></strong></div>
+                    <div><span>MNEMOSYNE // FIELD NOTES</span><strong>RECOVERED EVIDENCE <b id="journal-count">00 / 04</b></strong></div>
                     <button id="close-journal" type="button">CLOSE [J]</button>
                 </header>
                 <div id="journal-entries" class="journal-entries"></div>
