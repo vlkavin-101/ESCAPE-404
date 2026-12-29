@@ -3,6 +3,8 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { createTerminal } from './objects/terminal.js';
 import { loadModel } from './loaders/modelLoader.js';
 import { ChapterManager } from './systems/chapterManager.js';
+import { ChapterTransition } from './systems/chapterTransition.js';
+import { createChapterDoor } from './objects/chapterDoor.js';
 
 // ==========================================
 // 1. SCENE SETUP
@@ -65,6 +67,13 @@ document.getElementById('game-container').appendChild(renderer.domElement);
 // ==========================================
 
 const controls = new PointerLockControls(camera, document.body);
+
+// CHAPTER TRANSITION SYSTEM
+const chapterTransition = new ChapterTransition(
+    chapterManager,
+    camera,
+    controls
+);
 
 const startButton = document.getElementById('start-button');
 const startScreen = document.getElementById('start-screen');
@@ -198,6 +207,12 @@ createWall(0.3, 5, 12, -6, 2.5, 0);
 
 // Right wall
 createWall(0.3, 5, 12, 6, 2.5, 0);
+
+// CHAPTER 1 EXIT DOOR
+const chapter1Door = createChapterDoor(
+    chapterGroup,
+    { x: 0, y: 0, z: -5.7 }
+);
 
 // ==========================================
 // CHAPTER 2 - WALLS
