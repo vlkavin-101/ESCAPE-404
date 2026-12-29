@@ -1,75 +1,133 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>ESCAPE 404 | The Beginning</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <meta name="theme-color" content="#050609">
+    <meta name="description" content="ESCAPE 404 — a psychological mystery. You are not lost. You are erased.">
+    <title>ESCAPE 404 | You Are Not Lost</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Orbitron:wght@400;500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-
 <body>
+    <div class="site-noise" aria-hidden="true"></div>
+    <div class="site-grid" aria-hidden="true"></div>
+    <div class="ambient ambient-red" aria-hidden="true"></div>
+    <div class="ambient ambient-blue" aria-hidden="true"></div>
 
-    <div class="background"></div>
-    <div class="grid"></div>
-
-    <nav>
-
-        <div class="logo">
-            ESCAPE <span>404</span>
-        </div>
-
-        <div class="status">
-            SYSTEM ONLINE
-        </div>
-
-    </nav>
+    <header class="topbar">
+        <a class="brand" href="#" aria-label="Escape 404 home">E<span>404</span><i></i></a>
+        <div class="topbar-center"><span class="live-dot"></span> MNEMOSYNE NETWORK <span class="topbar-divider">/</span> CONNECTION ENCRYPTED</div>
+        <a class="topbar-link" href="#briefing">THE FILE <span>↘</span></a>
+    </header>
 
     <main>
+        <section class="hero" aria-labelledby="hero-title">
+            <div class="hero-coordinate coordinate-left">FACILITY 09<br>SECTOR // UNKNOWN</div>
+            <div class="hero-coordinate coordinate-right">YEAR 2049<br>SUBJECT ID // 404</div>
 
-        <div class="subtitle">
-            AN UNKNOWN REALITY AWAITS
-        </div>
+            <div class="hero-content">
+                <div class="eyebrow"><span class="eyebrow-line"></span> CLASSIFIED EXPERIENCE <span class="eyebrow-line"></span></div>
+                <p class="system-pretitle">WELCOME BACK, SUBJECT.</p>
+                <h1 id="hero-title" class="hero-title" data-text="ESCAPE 404">ESCAPE <span>404</span></h1>
+                <div class="hero-subtitle">YOU ARE NOT LOST. <span>YOU ARE ERASED.</span></div>
+                <p class="hero-copy">Your memories have been restricted.<br> Your identity has been overwritten.<br><strong>And the facility remembers you.</strong></p>
 
-        <h1 class="title">
-            ESCAPE <span>404</span>
-        </h1>
+                <div class="hero-actions">
+                    <a class="launch-button" href="{{ url_for('game') }}">
+                        <span class="launch-icon">▶</span>
+                        <span><small>INITIATE SEQUENCE</small><strong>ENTER THE FACILITY</strong></span>
+                        <span class="launch-arrow">↗</span>
+                    </a>
+                    <a class="briefing-button" href="#briefing">ACCESS THE BRIEFING <span>↓</span></a>
+                </div>
+                <div class="hero-footnote"><span class="blink-square"></span> WARNING: THIS SESSION MAY ALTER YOUR MEMORY.</div>
+            </div>
 
-        <p class="description">
-            You don't remember how you got here.<br>
-            You don't know who brought you here.<br>
-            But someone knows everything about you.
-        </p>
+            <div class="orbital orbital-one" aria-hidden="true"></div>
+            <div class="orbital orbital-two" aria-hidden="true"></div>
+            <div class="center-crosshair" aria-hidden="true"><span></span><i></i></div>
+            <div class="hero-bottom-line"><span>NO SIGNAL OUTSIDE THE FACILITY</span><span>EST. CONNECTION: 00:00:04</span></div>
+        </section>
 
-        <div class="error">
-            ERROR 404 : EXIT NOT FOUND
-        </div>
+        <section class="briefing" id="briefing">
+            <div class="section-label"><span>01</span> // CLASSIFIED DOSSIER</div>
+            <div class="briefing-layout">
+                <div>
+                    <p class="briefing-kicker">THE INCIDENT REPORT</p>
+                    <h2>17 YEARS.<br><span>ONE MISSING</span><br>MEMORY.</h2>
+                </div>
+                <div class="briefing-copy">
+                    <p class="briefing-alert"><span class="live-dot"></span> SUBJECT 404 // STATUS: UNRESOLVED</p>
+                    <p>You wake inside a research facility with no memory of how you arrived. A terminal recognises you. Locked archives contain fragments of a past you cannot remember.</p>
+                    <p>Explore the forgotten facility. Recover the truth hidden inside Project Mnemosyne. Decide what deserves to survive.</p>
+                    <a class="text-link" href="{{ url_for('game') }}">THE TRUTH IS WAITING <span>↗</span></a>
+                </div>
+            </div>
+        </section>
 
-        <div class="buttons">
+        <section class="protocols">
+            <div class="section-label"><span>02</span> // SURVIVAL PROTOCOLS</div>
+            <div class="protocol-grid">
+                <article class="protocol-card">
+                    <span class="card-index">PROTOCOL_01</span><div class="card-symbol">⌁</div>
+                    <h3>INVESTIGATE</h3><p>Read the room. Every terminal, archive and forgotten record may contain a piece of your identity.</p>
+                    <span class="card-status">EVIDENCE REQUIRED</span>
+                </article>
+                <article class="protocol-card">
+                    <span class="card-index">PROTOCOL_02</span><div class="card-symbol">⌘</div>
+                    <h3>DECODE</h3><p>Break security checks, recover hidden access codes and uncover the system's buried history.</p>
+                    <span class="card-status">CLEARANCE RESTRICTED</span>
+                </article>
+                <article class="protocol-card">
+                    <span class="card-index">PROTOCOL_03</span><div class="card-symbol">◉</div>
+                    <h3>DECIDE</h3><p>When the truth is revealed, the final choice belongs to you. There is no clean way out.</p>
+                    <span class="card-status">CHOICE IS PERMANENT</span>
+                </article>
+            </div>
+        </section>
 
-            <a href="{{ url_for('game') }}" class="btn primary">
-                INITIALIZE SYSTEM
-            </a>
-
-            <a href="#" class="btn secondary">
-                ABOUT THE GAME
-            </a>
-
-        </div>
-
+        <section class="final-gate">
+            <div class="gate-frame">
+                <p class="section-label"><span>03</span> // FINAL AUTHORIZATION</p>
+                <div class="gate-signal">SIGNAL DETECTED <span></span></div>
+                <h2>DO YOU<br>REMEMBER <em>NOW?</em></h2>
+                <p>The facility is waiting for its last subject.</p>
+                <a class="launch-button gate-button" href="{{ url_for('game') }}">
+                    <span class="launch-icon">▶</span><span><small>SUBJECT 404</small><strong>BEGIN YOUR ESCAPE</strong></span><span class="launch-arrow">↗</span>
+                </a>
+            </div>
+        </section>
     </main>
 
-    <footer>
-
-        <div>PROJECT 404 // CLASSIFIED</div>
-
-        <div>VERSION 0.1.0</div>
-
+    <footer class="site-footer">
+        <a class="brand footer-brand" href="#">E<span>404</span><i></i></a>
+        <div> A CLASSIFIED EXPERIENCE <span>//</span> 2049</div>
+        <div class="footer-credit">DEVELOPED BY <strong>V L KAVIN</strong> &amp; <strong>TEAM MEMBER 2</strong></div>
     </footer>
 
+    <script>
+        // Subtle pointer parallax keeps the entrance page alive without distracting from the story.
+        const hero = document.querySelector('.hero');
+        if (window.matchMedia('(pointer: fine)').matches) {
+            hero.addEventListener('pointermove', (event) => {
+                const x = (event.clientX / window.innerWidth - 0.5) * 2;
+                const y = (event.clientY / window.innerHeight - 0.5) * 2;
+                hero.style.setProperty('--pointer-x', x.toFixed(3));
+                hero.style.setProperty('--pointer-y', y.toFixed(3));
+            });
+        }
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('revealed');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.14 });
+        document.querySelectorAll('.briefing, .protocols, .final-gate').forEach((section) => revealObserver.observe(section));
+    </script>
 </body>
-
 </html>
