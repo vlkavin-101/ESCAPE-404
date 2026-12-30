@@ -23,25 +23,36 @@ export function createDefaultState() {
             archive405: false, // 405
             ch3: false         // ending chosen
         },
+        power: {
+            ch1_breaker: false,
+            ch2_relay: false,
+            ch3_sync: false
+        },
+        inventory: [], // e.g., ['TRANSCRIPT USB', 'FACILITY KEYCARD', 'ARCHIVE 405 TOKEN']
         archive405Unlocked: false,
         endingReached: null, // 'ESCAPE' | 'EXPOSE' | 'REBOOT'
         playerPosition: { x: 0, y: 1.7, z: 0 }
     };
 }
 
+function normalizeState(parsed) {
+    const defaults = createDefaultState();
+    return {
+        ...defaults,
+        ...parsed,
+        evidence: { ...defaults.evidence, ...(parsed.evidence || {}) },
+        solved: { ...defaults.solved, ...(parsed.solved || {}) },
+        power: { ...defaults.power, ...(parsed.power || {}) },
+        inventory: Array.isArray(parsed.inventory) ? parsed.inventory : [],
+        playerPosition: parsed.playerPosition && typeof parsed.playerPosition.x === 'number'
+            ? parsed.playerPosition
+            : defaults.playerPosition
+    };
+}
+
 function isValidState(data) {
-    if (!data || typeof data !== 'object' || data.version !== 1) {
-        return false;
-    }
-    if (!Object.values(CHAPTER_IDS).includes(data.currentChapter)) {
-        return false;
-    }
-    if (!data.evidence || typeof data.evidence !== 'object') {
-        return false;
-    }
-    if (!data.solved || typeof data.solved !== 'object') {
-        return false;
-    }
+    if (!data || typeof data !== 'object' || data.version !== 1) return false;
+    if (!Object.values(CHAPTER_IDS).includes(data.currentChapter)) return false;
     return true;
 }
 
@@ -60,23 +71,29 @@ export class GameStateManager {
         }
     }
 
+    async syncFromServer() {
+        try {
+            const res = await fetch('/api/save');
+            if (!res.ok) return false;
+            const data = await res.json();
+            if (data && data.exists && isValidState(data.state)) {
+                this.state = normalizeState(data.state);
+                localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
+                return true;
+            }
+        } catch {
+            // Fallback silently to localStorage
+        }
+        return false;
+    }
+
     load() {
         try {
             const raw = localStorage.getItem(SAVE_KEY);
             if (!raw) return false;
             const parsed = JSON.parse(raw);
             if (!isValidState(parsed)) return false;
-
-            const defaults = createDefaultState();
-            this.state = {
-                ...defaults,
-                ...parsed,
-                evidence: { ...defaults.evidence, ...parsed.evidence },
-                solved: { ...defaults.solved, ...parsed.solved },
-                playerPosition: parsed.playerPosition && typeof parsed.playerPosition.x === 'number'
-                    ? parsed.playerPosition
-                    : defaults.playerPosition
-            };
+            this.state = normalizeState(parsed);
             return true;
         } catch {
             return false;
@@ -86,10 +103,17 @@ export class GameStateManager {
     save() {
         try {
             localStorage.setItem(SAVE_KEY, JSON.stringify(this.state));
-            return true;
         } catch {
-            return false;
+            // Ignore storage errors
         }
+        fetch('/api/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slot: 'default', state: this.state })
+        }).catch(() => {
+            // Keep localStorage save if server is unreachable
+        });
+        return true;
     }
 
     reset() {
@@ -99,7 +123,28 @@ export class GameStateManager {
         } catch {
             // Ignore storage errors
         }
+        fetch('/api/save/reset', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ slot: 'default' })
+        }).catch(() => {
+            // Ignore network error during reset
+        });
         return this.state;
+    }
+
+    addInventoryItem(itemName) {
+        if (!this.state.inventory.includes(itemName)) {
+            this.state.inventory.push(itemName);
+            this.save();
+        }
+    }
+
+    setPower(key, value = true) {
+        if (Object.prototype.hasOwnProperty.call(this.state.power, key)) {
+            this.state.power[key] = Boolean(value);
+            this.save();
+        }
     }
 
     collectEvidence(key) {

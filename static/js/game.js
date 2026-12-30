@@ -6,6 +6,8 @@ import { ChapterManager } from './systems/chapterManager.js';
 import { ChapterTransition } from './systems/chapterTransition.js';
 import { createChapterDoor } from './objects/chapterDoor.js';
 import { GameStateManager, CHAPTER_IDS } from './systems/gameState.js';
+import { AudioSystem } from './systems/audioSystem.js';
+import { FacilityAI } from './systems/facilityAI.js';
 
 // ==========================================
 // 1. SCENE SETUP
@@ -13,6 +15,7 @@ import { GameStateManager, CHAPTER_IDS } from './systems/gameState.js';
 
 const scene = new THREE.Scene();
 const gameState = new GameStateManager();
+const audioSystem = new AudioSystem();
 
 // CHAPTER MANAGEMENT
 const chapterManager = new ChapterManager(scene);
@@ -76,6 +79,9 @@ function clearKeys() {
 
 const levelInfo = document.getElementById('level-info');
 const objectiveText = document.getElementById('objective-text');
+const inventoryHud = document.getElementById('inventory-hud');
+const aiBanner = document.getElementById('ai-banner');
+const facilityAI = new FacilityAI(aiBanner);
 const statusToast = document.getElementById('status-toast');
 const terminalTitle = document.getElementById('terminal-title');
 const terminalBody = document.getElementById('terminal-body');
@@ -92,6 +98,9 @@ const endingLabel = document.getElementById('ending-label');
 const endingTitle = document.getElementById('ending-title');
 const endingDescription = document.getElementById('ending-description');
 const endingMeta = document.getElementById('ending-meta');
+const creditsButton = document.getElementById('credits-button');
+const creditsScreen = document.getElementById('credits-screen');
+const creditsRestartButton = document.getElementById('credits-restart-button');
 const replayButton = document.getElementById('replay-button');
 
 const startButton = document.getElementById('start-button');
@@ -125,16 +134,21 @@ function showToast(message) {
 function updateHUD() {
     const ch = chapterManager.currentChapter;
     pauseChapter.textContent = ch || '';
+    inventoryHud.textContent = `ITEMS: ${gameState.state.inventory.length}`;
     if (ch === CHAPTER_IDS.CH1) {
         levelInfo.innerHTML = 'ESCAPE 404 <span>// CHAPTER 01: THE TERMINAL</span>';
         objectiveText.textContent = gameState.state.solved.ch1
             ? 'OBJECTIVE: EXIT TO CHAPTER 02'
-            : 'OBJECTIVE: FIND VOICE TRANSCRIPT 01 & DECODE MMXLIX';
+            : gameState.state.power.ch1_breaker
+                ? 'OBJECTIVE: FIND VOICE TRANSCRIPT 01 & DECODE MMXLIX'
+                : 'OBJECTIVE: RESTORE POWER BREAKER IN TERMINAL [E]';
     } else if (ch === CHAPTER_IDS.CH2) {
         levelInfo.innerHTML = 'ESCAPE 404 <span>// CHAPTER 02: THE FORGOTTEN FACILITY</span>';
         objectiveText.textContent = gameState.state.solved.ch2
             ? 'OBJECTIVE: EXIT TO CHAPTER 03 (OR SUBJECT 405 ARCHIVE)'
-            : 'OBJECTIVE: FIND TRIAL OBSERVATION & DECODE 2735 (+7 WHEEL)';
+            : gameState.state.power.ch2_relay
+                ? 'OBJECTIVE: FIND TRIAL OBSERVATION & DECODE 2735 (+7 WHEEL)'
+                : 'OBJECTIVE: ENABLE FACILITY RELAY IN TERMINAL [E]';
     } else if (ch === CHAPTER_IDS.ARCHIVE_405) {
         levelInfo.innerHTML = 'ESCAPE 404 <span>// SECRET: SUBJECT 405 ARCHIVE</span>';
         objectiveText.textContent = gameState.state.solved.archive405
@@ -144,7 +158,9 @@ function updateHUD() {
         levelInfo.innerHTML = 'ESCAPE 404 <span>// CHAPTER 03: THE TRUTH</span>';
         objectiveText.textContent = gameState.state.evidence.personal_memory
             ? 'OBJECTIVE: RESTORE COMPLETE RECORD & CHOOSE ENDING'
-            : 'OBJECTIVE: RECOVER PERSONAL MEMORY AT THE CORE TERMINAL';
+            : gameState.state.power.ch3_sync
+                ? 'OBJECTIVE: RECOVER PERSONAL MEMORY AT THE CORE TERMINAL'
+                : 'OBJECTIVE: SYNC MEMORY CORE POWER IN TERMINAL [E]';
     }
 }
 
@@ -172,17 +188,27 @@ function renderJournal() {
             body: 'Full Architect memory restored. Memory Core ready for final protocol: ESCAPE, EXPOSE, or REBOOT.'
         }
     ];
-    journalBody.innerHTML = entries
-        .map(
-            (e) => `
-            <div class="journal-item ${e.found ? 'found' : ''}">
-                <p><strong>${e.found ? '✔' : '🔒'} ${e.title}</strong></p>
-                <p style="color:${e.found ? '#ccc' : '#666'}; font-size:13px; margin-top:4px;">
-                    ${e.found ? e.body : 'Not yet recovered.'}
-                </p>
-            </div>`
-        )
-        .join('');
+    const items = gameState.state.inventory;
+    const invHtml = items.length
+        ? items.map((item) => `<span class="tab-btn active">${item}</span>`).join(' ')
+        : '<span style="color:#666; font-size:13px;">No items collected yet.</span>';
+
+    journalBody.innerHTML =
+        entries
+            .map(
+                (e) => `
+                <div class="journal-item ${e.found ? 'found' : ''}">
+                    <p><strong>${e.found ? '✔' : '🔒'} ${e.title}</strong></p>
+                    <p style="color:${e.found ? '#ccc' : '#666'}; font-size:13px; margin-top:4px;">
+                        ${e.found ? e.body : 'Not yet recovered.'}
+                    </p>
+                </div>`
+            )
+            .join('') +
+        `<div class="evidence-box">
+            <p style="margin-bottom:8px;"><strong>INVENTORY</strong></p>
+            <div class="tab-bar">${invHtml}</div>
+        </div>`;
 }
 
 function openJournal() {
@@ -221,6 +247,7 @@ function restartExperience() {
     journalInterface.style.display = 'none';
     pauseMenu.style.display = 'none';
     endingScreen.style.display = 'none';
+    creditsScreen.style.display = 'none';
     startButton.textContent = 'ENTER THE ROOM';
     startSubtitle.textContent = 'YOU ARE NOT LOST. YOU ARE ERASED.';
     startScreen.style.display = 'flex';
@@ -253,17 +280,25 @@ const chapterTransition = new ChapterTransition(
         startScreen.style.display = 'flex';
         syncStartScreenSaveUI();
         showToast(`SAVED: ${chapterName}`);
+        facilityAI.onChapterEnter(chapterName);
+        audioSystem.playAlert();
     }
 );
 
 startButton.addEventListener('click', () => {
+    audioSystem.ensureStarted();
+    audioSystem.playBeep();
     hasEnteredGame = true;
     endingActive = false;
     endingScreen.style.display = 'none';
+    creditsScreen.style.display = 'none';
     controls.lock();
+    facilityAI.onChapterEnter(chapterManager.currentChapter);
 });
 
 continueButton.addEventListener('click', () => {
+    audioSystem.ensureStarted();
+    audioSystem.playBeep();
     if (gameState.load()) {
         hasEnteredGame = true;
         const { currentChapter, playerPosition, endingReached } = gameState.state;
@@ -276,12 +311,18 @@ continueButton.addEventListener('click', () => {
         }
         startScreen.style.display = 'none';
         controls.lock();
+        facilityAI.onChapterEnter(currentChapter);
     }
 });
 
 restartButton.addEventListener('click', restartExperience);
 pauseRestartButton.addEventListener('click', restartExperience);
 replayButton.addEventListener('click', restartExperience);
+creditsRestartButton.addEventListener('click', restartExperience);
+creditsButton.addEventListener('click', () => {
+    endingScreen.style.display = 'none';
+    creditsScreen.style.display = 'flex';
+});
 
 resumeButton.addEventListener('click', closeAllModalsAndResume);
 pauseJournalButton.addEventListener('click', openJournal);
@@ -313,6 +354,12 @@ controls.addEventListener('unlock', () => {
 
 syncStartScreenSaveUI();
 updateHUD();
+gameState.syncFromServer().then((loaded) => {
+    if (loaded) {
+        syncStartScreenSaveUI();
+        updateHUD();
+    }
+});
 
 // ==========================================
 // 5. ROOM DIMENSIONS
