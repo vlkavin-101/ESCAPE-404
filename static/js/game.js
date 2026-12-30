@@ -896,10 +896,11 @@ function checkTerminalDistance() {
             return;
         }
         const nearCore = camera.position.distanceTo(corePosition) < 3;
+        const returnToFacility = camera.position.distanceTo(new THREE.Vector3(0, 1.7, 4.8)) < 2.5;
         interactionPrompt.textContent = nearCore
             ? (collectedClues.has('c3_origin') ? 'PRESS [E] TO ACCESS THE MEMORY CORE' : 'MEMORY CORE SEALED // RECOVER PERSONAL MEMORY')
-            : '';
-        interactionPrompt.style.display = nearCore ? 'block' : 'none';
+            : returnToFacility ? 'PRESS [E] TO RETURN TO THE FACILITY' : '';
+        interactionPrompt.style.display = interactionPrompt.textContent ? 'block' : 'none';
     }
 }
 
@@ -1007,14 +1008,26 @@ document.addEventListener('keydown', (event) => {
             return;
         }
     }
-    if (currentChapterName === 'CHAPTER 3 - THE TRUTH' && camera.position.distanceTo(corePosition) < 3) {
-        if (!collectedClues.has('c3_origin')) {
-            showFacilityAlert('CORE ACCESS DENIED // RECOVER PERSONAL MEMORY');
+    if (currentChapterName === 'CHAPTER 3 - THE TRUTH') {
+        const returnDistance = camera.position.distanceTo(new THREE.Vector3(0, 1.7, 4.8));
+        if (returnDistance < 2.5) {
+            transitionToChapter(
+                'CHAPTER 2 - THE FORGOTTEN FACILITY',
+                { x: 0, y: 1.7, z: -4.2 },
+                2,
+                'OBJECTIVE: COMPLETE ANY MISSING ARCHIVE EVIDENCE'
+            );
             return;
         }
-        terminalOpen = true;
-        truthInterface.style.display = 'flex';
-        controls.unlock();
+        if (camera.position.distanceTo(corePosition) < 3) {
+            if (!collectedClues.has('c3_origin')) {
+                showFacilityAlert('CORE ACCESS DENIED // RECOVER PERSONAL MEMORY');
+                return;
+            }
+            terminalOpen = true;
+            truthInterface.style.display = 'flex';
+            controls.unlock();
+        }
     }
 });
 
@@ -1132,11 +1145,25 @@ function formatPlayTime(milliseconds) {
 
 function beginEnding(endingKey) {
     if (endingChosen) return;
-    if (!collectedClues.has('c3_origin') || !collectedClues.has('c4_subject405')) {
-        showFacilityAlert('FINAL OVERRIDE DENIED // COMPLETE THE RECOVERED EVIDENCE');
+    if (!collectedClues.has('c3_origin')) {
+        showFacilityAlert('FINAL OVERRIDE DENIED // RECOVER PERSONAL MEMORY');
         truthInterface.style.display = 'none';
         terminalOpen = false;
         controls.lock();
+        return;
+    }
+    if (!collectedClues.has('c4_subject405')) {
+        // Do not strand the player at the final choice: route directly to the
+        // optional-looking but mandatory Subject 405 archive and explain the task.
+        truthInterface.style.display = 'none';
+        terminalOpen = false;
+        transitionToChapter(
+            'SECRET ARCHIVE - SUBJECT 405',
+            { x: 0, y: 1.7, z: 4.3 },
+            2,
+            'MANDATORY EVIDENCE: RECOVER THE SUBJECT 405 SEALED NOTE, THEN DECRYPT 405'
+        );
+        showFacilityAlert('FINAL OVERRIDE LOCKED // SUBJECT 405 EVIDENCE REQUIRED', 4200);
         return;
     }
     if (!secretFileDecrypted) {
