@@ -1251,16 +1251,28 @@ function beginEnding(endingKey) {
         return;
     }
     if (!secretFileDecrypted) {
-        // Subject 405's testimony is a mandatory story key for every ending.
+        // Never teleport directly into a modal/console area from the ending
+        // click. Return to the Chapter 2 hub and let the player enter the
+        // archive through its normal, controllable doorway.
         truthInterface.style.display = 'none';
         terminalOpen = false;
-        transitionToChapter(
-            'SECRET ARCHIVE - SUBJECT 405',
-            { x: 0, y: 1.7, z: 4.3 },
+        const returned = transitionToChapter(
+            'CHAPTER 2 - THE FORGOTTEN FACILITY',
+            { x: 0, y: 1.7, z: -4.2 },
             2,
-            'FINAL OVERRIDE LOCKED: DECRYPT THE SUBJECT 405 RECORD'
+            'MANDATORY EVIDENCE: ENTER THE SEALED ARCHIVE AND DECRYPT THE SUBJECT 405 RECORD'
         );
-        controls.lock();
+        if (returned) {
+            startScreen.style.display = 'none';
+            controls.lock();
+            window.setTimeout(() => {
+                if (!controls.isLocked) {
+                    startButton.textContent = 'RESUME';
+                    startScreen.style.display = 'flex';
+                }
+            }, 350);
+            showFacilityAlert('FINAL OVERRIDE LOCKED // SUBJECT 405 FILE NOT DECRYPTED', 4200);
+        }
         return;
     }
     endingChosen = true;
