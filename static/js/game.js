@@ -108,6 +108,27 @@ function playSystemTone(frequency=620,duration=.12) {
     oscillator.start(); oscillator.stop(ambienceContext.currentTime+duration+.02);
 }
 
+function playFootstepSound() {
+    if (!ambienceContext || ambienceContext.state !== 'running') return;
+    const now = ambienceContext.currentTime;
+    const oscillator = ambienceContext.createOscillator();
+    const gain = ambienceContext.createGain();
+    const filter = ambienceContext.createBiquadFilter();
+    oscillator.type = 'triangle';
+    oscillator.frequency.setValueAtTime(82 + Math.random() * 22, now);
+    oscillator.frequency.exponentialRampToValueAtTime(48, now + 0.075);
+    filter.type = 'lowpass';
+    filter.frequency.value = 150;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.018, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+    oscillator.connect(filter);
+    filter.connect(gain);
+    gain.connect(ambienceContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + 0.1);
+}
+
 const startButton = document.getElementById('start-button');
 const startScreen = document.getElementById('start-screen');
 const crosshair = document.getElementById('crosshair');
@@ -612,6 +633,43 @@ addIndustrialSet(chapter2Group,0xff3d50,'CHAPTER 2 - THE FORGOTTEN FACILITY');
 addIndustrialSet(chapter3Group,0x3d9cff,'CHAPTER 3 - THE TRUTH');
 addIndustrialSet(secretArchiveGroup,0x3d9cff,'SECRET ARCHIVE - SUBJECT 405');
 
+// Active surveillance: ceiling-mounted cameras follow the player in every area.
+const securityCameras = [];
+function addSecurityCamera(group, x, z, accent = 0xff3030) {
+    const cameraRig = new THREE.Group();
+    const mount = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.32, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x303b46, metalness: 0.8, roughness: 0.3 })
+    );
+    mount.position.y = -0.16;
+    const housing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.48, 0.28, 0.62),
+        new THREE.MeshStandardMaterial({ color: 0x17212b, metalness: 0.75, roughness: 0.28 })
+    );
+    housing.position.z = -0.22;
+    const lens = new THREE.Mesh(
+        new THREE.SphereGeometry(0.105, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0x4ab8ff })
+    );
+    lens.position.set(0, 0, 0.12);
+    const status = new THREE.Mesh(
+        new THREE.SphereGeometry(0.035, 10, 8),
+        new THREE.MeshBasicMaterial({ color: accent })
+    );
+    status.position.set(0.16, 0.08, 0.12);
+    cameraRig.add(mount, housing, lens, status);
+    cameraRig.position.set(x, 4.55, z);
+    group.add(cameraRig);
+    securityCameras.push({ rig: cameraRig, status, phase: Math.random() * Math.PI * 2 });
+}
+[
+    [chapterGroup, -5.25, -5.25], [chapterGroup, 5.25, 5.25],
+    [chapter2Group, -5.25, -5.25], [chapter2Group, 5.25, 5.25],
+    [chapter3Group, -5.25, -5.25], [chapter3Group, 5.25, 5.25],
+    [secretArchiveGroup, -4.25, -4.25], [secretArchiveGroup, 4.25, 4.25]
+].forEach(([group, x, z]) => addSecurityCamera(group, x, z));
+
+
 // 10. PLAYER MOVEMENT
 // ==========================================
 
@@ -641,6 +699,7 @@ function playerCollides(x,z) {
         Math.abs(z-box.z) < box.hz + .32
     );
 }
+let footstepCooldown = 0;
 function updateMovement(delta) {
     if (!controls.isLocked) return;
     const forward = new THREE.Vector3();
@@ -653,7 +712,12 @@ function updateMovement(delta) {
     if(keys['KeyD']) { dx+=right.x; dz+=right.z; }
     if(keys['KeyA']) { dx-=right.x; dz-=right.z; }
     const magnitude=Math.hypot(dx,dz);
-    if(magnitude>0) {
+    if (magnitude > 0) {
+        footstepCooldown -= delta;
+        if (footstepCooldown <= 0) {
+            playFootstepSound();
+            footstepCooldown = 0.42;
+        }
         const step=4*delta/magnitude;
         const roomLimit = currentChapterName === 'SECRET ARCHIVE - SUBJECT 405' ? 4.2 : 5.2;
         const nextX=THREE.MathUtils.clamp(camera.position.x+dx*step,-roomLimit,roomLimit);
@@ -1329,7 +1393,13 @@ function playDistantSignal() {
     osc.start(now); osc.stop(now+2.05);
 }
 function triggerFacilityEvent() {
-    const events=['MOTION DETECTED IN AN UNMANNED SECTOR.','SECURITY FEED LOST // CAMERA 07.','SUBJECT 404: PLEASE REMAIN WHERE YOU ARE.','AUDIO LOG FOUND // SOURCE: UNIDENTIFIED.','CONTAINMENT STATUS: REVIEWING.'];
+    const eventSets = {
+        'CHAPTER 1 - THE TERMINAL': ['MOTION DETECTED BEHIND THE TERMINAL.', 'CAMERA 01 // SUBJECT MOVEMENT CONFIRMED.', 'WELCOME BACK, SUBJECT 404. WE KEPT YOUR ROOM.', 'UNREGISTERED FOOTSTEPS DETECTED.'],
+        'CHAPTER 2 - THE FORGOTTEN FACILITY': ['ARCHIVE DOOR OPENED // NO ENTRY LOGGED.', 'CAMERA 07 // TRACKING LOST.', 'STAFF CLEARANCE REVOKED 17 YEARS AGO.', 'AUDIO TRACE FOUND // SOURCE: LOWER LAB.'],
+        'CHAPTER 3 - THE TRUTH': ['CORE TELEMETRY MATCHES YOUR HEARTBEAT.', 'MEMORY SIGNATURE RECOGNISED // SUBJECT 404.', 'THE ORIGINAL IS STILL INSIDE.', 'CONTINUITY SYSTEM: AWAITING YOUR DECISION.'],
+        'SECRET ARCHIVE - SUBJECT 405': ['SECONDARY SUBJECT SIGNAL DETECTED.', 'THIS ROOM WAS BUILT FOR YOU TO FIND.', 'SUBJECT 405 // CONTINGENCY RECORD ACTIVE.', 'SURVEILLANCE FEED: DO NOT TRUST THE IMAGE.']
+    };
+    const events = eventSets[currentChapterName] || ['CONTAINMENT STATUS: REVIEWING.'];
     showFacilityAlert(events[Math.floor(Math.random()*events.length)]);
     playDistantSignal();
     const activeLights=currentChapterName==='CHAPTER 1 - THE TERMINAL'?[mainLight,secondaryLight]
@@ -1367,6 +1437,10 @@ function animate() {
         lastAmbientPulse=clock.elapsedTime;
         if(Math.random()>.55) playDistantSignal();
     }
+    securityCameras.forEach(({ rig, status, phase }) => {
+        rig.lookAt(camera.position.x, camera.position.y, camera.position.z);
+        status.material.color.setHex(Math.sin(clock.elapsedTime * 2.4 + phase) > 0.15 ? 0xff3030 : 0x341015);
+    });
     animatedFans.forEach((fan,index)=>{ fan.rotation.z += delta*(index%2 ? -1.1 : 1.1); });
     emergencyLights.forEach((light,index)=>{ light.intensity = 2.5 + (Math.sin(clock.elapsedTime*3.1+index)*.5+.5)*2.8; });
     mainLight.intensity = 32 + Math.sin(clock.elapsedTime*1.7)*2.2;
