@@ -764,7 +764,7 @@ let doorUnlocked = false;
 let archiveRecovered = false;
 
 // Persistent evidence and progression. Saves locally in this browser.
-const SAVE_KEY = 'escape404-progress-v4';
+const SAVE_KEY = 'escape404-progress-v5';
 let savedProgress = {};
 try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
 // Restore only progression states whose prerequisite evidence is also present.
