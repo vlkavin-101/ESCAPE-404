@@ -694,7 +694,7 @@ let doorUnlocked = false;
 let archiveRecovered = false;
 
 // Persistent evidence and progression. Saves locally in this browser.
-const SAVE_KEY = 'escape404-progress-v2';
+const SAVE_KEY = 'escape404-progress-v3';
 let savedProgress = {};
 try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
 let secretFileDecrypted = Boolean(savedProgress.secretFileDecrypted);
@@ -792,6 +792,22 @@ function updateChapterHud(chapterNumber, objective) {
 }
 
 function transitionToChapter(chapterName, position, chapterNumber, objective) {
+    // Central progression gate: no direct chapter skipping, even if an interaction is triggered unexpectedly.
+    if (chapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY' &&
+        (!doorUnlocked || !collectedClues.has('c1_voice'))) {
+        showFacilityAlert('ACCESS DENIED // DECODE THE TERMINAL FIRST');
+        return false;
+    }
+    if (chapterName === 'CHAPTER 3 - THE TRUTH' &&
+        (!mainframeUnlocked || !archiveRecovered || !collectedClues.has('c2_trial'))) {
+        showFacilityAlert('CORE ACCESS DENIED // EXECUTIVE RECORD INCOMPLETE');
+        return false;
+    }
+    if (chapterName === 'SECRET ARCHIVE - SUBJECT 405' &&
+        (!mainframeUnlocked || !collectedClues.has('c1_voice') || !collectedClues.has('c2_trial'))) {
+        showFacilityAlert('SEALED ARCHIVE // PRIOR EVIDENCE REQUIRED');
+        return false;
+    }
     startFacilityAudio();
     playSystemTone(520,.2);
     currentChapterName = chapterName;
@@ -880,7 +896,9 @@ function checkTerminalDistance() {
             return;
         }
         const nearCore = camera.position.distanceTo(corePosition) < 3;
-        interactionPrompt.textContent = nearCore ? 'PRESS [E] TO ACCESS THE MEMORY CORE' : '';
+        interactionPrompt.textContent = nearCore
+            ? (collectedClues.has('c3_origin') ? 'PRESS [E] TO ACCESS THE MEMORY CORE' : 'MEMORY CORE SEALED // RECOVER PERSONAL MEMORY')
+            : '';
         interactionPrompt.style.display = nearCore ? 'block' : 'none';
     }
 }
@@ -990,6 +1008,10 @@ document.addEventListener('keydown', (event) => {
         }
     }
     if (currentChapterName === 'CHAPTER 3 - THE TRUTH' && camera.position.distanceTo(corePosition) < 3) {
+        if (!collectedClues.has('c3_origin')) {
+            showFacilityAlert('CORE ACCESS DENIED // RECOVER PERSONAL MEMORY');
+            return;
+        }
         terminalOpen = true;
         truthInterface.style.display = 'flex';
         controls.unlock();
@@ -1036,6 +1058,11 @@ if (secretFileDecrypted) {
 }
 secretForm.addEventListener('submit',(event)=>{
     event.preventDefault();
+    if (!collectedClues.has('c4_subject405')) {
+        secretFeedback.textContent='DECRYPTION BLOCKED // RECOVER THE SUBJECT 405 SEALED NOTE';
+        secretFeedback.className='terminal-warning';
+        return;
+    }
     if(secretCode.value.trim()==='405') {
         secretFileDecrypted = true;
         document.getElementById('subject405-reveal').style.display = 'block';
@@ -1105,6 +1132,13 @@ function formatPlayTime(milliseconds) {
 
 function beginEnding(endingKey) {
     if (endingChosen) return;
+    if (!collectedClues.has('c3_origin') || !collectedClues.has('c4_subject405')) {
+        showFacilityAlert('FINAL OVERRIDE DENIED // COMPLETE THE RECOVERED EVIDENCE');
+        truthInterface.style.display = 'none';
+        terminalOpen = false;
+        controls.lock();
+        return;
+    }
     if (!secretFileDecrypted) {
         // Subject 405's testimony is a mandatory story key for every ending.
         truthInterface.style.display = 'none';
