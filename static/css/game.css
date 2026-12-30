@@ -218,3 +218,185 @@ body {
     color: #ff3030;
     font-weight: bold;
 }
+
+.terminal-success {
+    color: #4eff91;
+    font-weight: bold;
+}
+
+.controls-hint {
+    position: absolute;
+    bottom: 20px;
+    left: 30px;
+    color: #777;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-family: monospace;
+}
+
+#status-toast {
+    position: absolute;
+    top: 25px;
+    right: 30px;
+    padding: 10px 16px;
+    background: rgba(10, 10, 10, 0.92);
+    border: 1px solid #ff3030;
+    color: #fff;
+    font-family: monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    max-width: 360px;
+}
+
+.terminal-form {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+}
+
+.terminal-input {
+    flex: 1;
+    min-width: 180px;
+    padding: 10px 14px;
+    background: #121212;
+    border: 1px solid #ff3030;
+    color: #fff;
+    font-family: monospace;
+    font-size: 14px;
+    outline: none;
+}
+
+.terminal-actions,
+.modal-actions,
+.start-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.terminal-actions {
+    justify-content: flex-start;
+}
+
+.ui-btn {
+    padding: 10px 18px;
+    font-family: monospace;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: 1px solid #ff3030;
+    transition: 0.2s;
+}
+
+.primary-btn {
+    background: #d71920;
+    color: #fff;
+}
+
+.primary-btn:hover {
+    background: #ff3030;
+}
+
+.secondary-btn {
+    background: transparent;
+    color: #ff3030;
+}
+
+.secondary-btn:hover {
+    background: rgba(255, 48, 48, 0.2);
+}
+
+.ghost-btn {
+    background: transparent;
+    border-color: #666;
+    color: #bbb;
+}
+
+.ghost-btn:hover {
+    border-color: #ff3030;
+    color: #fff;
+}
+
+.evidence-box {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px dashed #ff3030;
+    background: rgba(255, 48, 48, 0.06);
+}
+
+#journal-interface,
+#pause-menu,
+#ending-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.88);
+    padding: 20px;
+}
+
+#close-journal {
+    background: transparent;
+    border: 1px solid #ff3030;
+    color: #ff3030;
+    padding: 5px 12px;
+    cursor: pointer;
+}
+
+#close-journal:hover {
+    background: #ff3030;
+    color: black;
+}
+
+.modal-card {
+    width: min(640px, 95%);
+    background: #0b0b0b;
+    border: 2px solid #ff3030;
+    padding: 34px;
+    text-align: center;
+    font-family: monospace;
+    box-shadow: 0 0 35px rgba(255, 48, 48, 0.35);
+}
+
+.modal-card h1,
+.modal-card h2 {
+    letter-spacing: 3px;
+    color: #fff;
+    margin-bottom: 14px;
+}
+
+.modal-card p {
+    color: #c5c5c5;
+    line-height: 1.7;
+    margin-bottom: 14px;
+}
+
+.ending-label {
+    color: #ff3030;
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-bottom: 10px;
+}
+
+.ending-meta {
+    color: #888;
+    font-size: 12px;
+    margin-bottom: 20px;
+}
+
+.journal-item {
+    padding: 10px 12px;
+    border-left: 3px solid #444;
+    margin-bottom: 10px;
+    background: #101010;
+}
+
+.journal-item.found {
+    border-left-color: #4eff91;
+}

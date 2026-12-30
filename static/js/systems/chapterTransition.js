@@ -1,14 +1,15 @@
 export class ChapterTransition {
 
-    constructor(chapterManager, camera, controls) {
+    constructor(chapterManager, camera, controls, onTransition = null) {
 
         this.chapterManager = chapterManager;
         this.camera = camera;
         this.controls = controls;
+        this.onTransition = onTransition;
 
     }
 
-    switchChapter(chapterName, position) {
+    switchChapter(chapterName, position = { x: 0, y: 1.7, z: 0 }) {
 
         // Unlock mouse controls
         if (this.controls.isLocked) {
@@ -24,6 +25,10 @@ export class ChapterTransition {
             position.y,
             position.z
         );
+
+        if (typeof this.onTransition === 'function') {
+            this.onTransition(chapterName, position);
+        }
 
         console.log('Transitioned to:', chapterName);
 

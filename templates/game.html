@@ -31,13 +31,19 @@
 
     <div id="game-ui">
 
-        <div class="level-info">
-            ESCAPE 404 <span>// LEVEL 01</span>
+        <div class="level-info" id="level-info">
+            ESCAPE 404 <span>// CHAPTER 01</span>
         </div>
 
-        <div class="objective">
-            OBJECTIVE: EXPLORE THE ROOM
+        <div class="objective" id="objective-text">
+            OBJECTIVE: ACCESS THE TERMINAL
         </div>
+
+        <div class="controls-hint">
+            [E] INTERACT | [J] JOURNAL | [ESC] PAUSE
+        </div>
+
+        <div id="status-toast" style="display: none;"></div>
 
         <div id="crosshair">+</div>
         <div id="interaction-prompt" style="display: none;">
@@ -45,59 +51,70 @@
         </div>
 
         <!-- TERMINAL INTERFACE -->
-<div id="terminal-interface" style="display: none;">
-
-    <div class="terminal-window">
-
-        <div class="terminal-header">
-            ESCAPE 404 // SYSTEM TERMINAL
-            <button id="close-terminal">X</button>
+        <div id="terminal-interface" style="display: none;">
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <span id="terminal-title">ESCAPE 404 // SYSTEM TERMINAL</span>
+                    <button id="close-terminal">X</button>
+                </div>
+                <div class="terminal-content" id="terminal-body"></div>
+            </div>
         </div>
 
-        <div class="terminal-content">
-
-            <p>> SYSTEM CONNECTION ESTABLISHED</p>
-            <p>> SUBJECT ID: 404</p>
-            <p>> MEMORY STATUS: RESTRICTED</p>
-
-            <br>
-
-            <p class="terminal-highlight">
-                WELCOME BACK, SUBJECT 404.
-            </p>
-
-            <br>
-
-            <p>> You have been offline for 17 years.</p>
-            <p>> Your memories have been classified.</p>
-            <p>> Find the access password to continue.</p>
-
-            <br>
-
-            <p class="terminal-warning">
-                WARNING: UNAUTHORIZED ACCESS DETECTED.
-            </p>
-
+        <!-- JOURNAL INTERFACE (J) -->
+        <div id="journal-interface" style="display: none;">
+            <div class="terminal-window">
+                <div class="terminal-header">
+                    <span>PROJECT MNEMOSYNE // EVIDENCE JOURNAL</span>
+                    <button id="close-journal">X</button>
+                </div>
+                <div class="terminal-content" id="journal-body"></div>
+            </div>
         </div>
 
-    </div>
+        <!-- PAUSE MENU (ESC) -->
+        <div id="pause-menu" style="display: none;">
+            <div class="modal-card">
+                <h2>PAUSED</h2>
+                <p id="pause-chapter">CHAPTER 1 - THE TERMINAL</p>
+                <div class="modal-actions">
+                    <button id="resume-button" class="ui-btn primary-btn">RESUME</button>
+                    <button id="pause-journal-button" class="ui-btn secondary-btn">OPEN JOURNAL [J]</button>
+                    <button id="pause-restart-button" class="ui-btn ghost-btn">RESTART EXPERIENCE</button>
+                </div>
+            </div>
+        </div>
 
-</div>
+        <!-- ENDING OVERLAY -->
+        <div id="ending-screen" style="display: none;">
+            <div class="modal-card">
+                <div class="ending-label" id="ending-label">ENDING</div>
+                <h1 id="ending-title">ESCAPE</h1>
+                <p id="ending-description"></p>
+                <div class="ending-meta" id="ending-meta"></div>
+                <button id="replay-button" class="ui-btn primary-btn">
+                    RESTART EXPERIENCE
+                </button>
+            </div>
+        </div>
 
         <div id="start-screen">
-
             <h1>SUBJECT 404</h1>
-
-            <p>YOUR ESCAPE SEQUENCE BEGINS NOW.</p>
-
-            <button id="start-button">
-                ENTER THE ROOM
-            </button>
-
+            <p id="start-subtitle">YOU ARE NOT LOST. YOU ARE ERASED.</p>
+            <div class="start-actions">
+                <button id="start-button">
+                    ENTER THE ROOM
+                </button>
+                <button id="continue-button" class="ui-btn secondary-btn" style="display: none;">
+                    CONTINUE SAVED RUN
+                </button>
+                <button id="restart-button" class="ui-btn ghost-btn" style="display: none;">
+                    RESTART EXPERIENCE
+                </button>
+            </div>
             <p class="instructions">
-                WASD - MOVE | MOUSE - LOOK AROUND
+                WASD - MOVE | MOUSE - LOOK | E - INTERACT | J - JOURNAL | ESC - PAUSE
             </p>
-
         </div>
 
     </div>
