@@ -694,7 +694,7 @@ let doorUnlocked = false;
 let archiveRecovered = false;
 
 // Persistent evidence and progression. Saves locally in this browser.
-const SAVE_KEY = 'escape404-progress-v1';
+const SAVE_KEY = 'escape404-progress-v2';
 let savedProgress = {};
 try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
 let secretFileDecrypted = Boolean(savedProgress.secretFileDecrypted);
@@ -703,8 +703,8 @@ mainframeUnlocked = Boolean(savedProgress.mainframeUnlocked);
 archiveRecovered = Boolean(savedProgress.archiveRecovered);
 const collectedClues = new Set(Array.isArray(savedProgress.collectedClues) ? savedProgress.collectedClues : []);
 const clueRecords = [
-    { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“If the system recognises me, do not trust its version of the past. The year is 2049. That is the first key.”' },
-    { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised the procedure.' },
+    { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“The date survived in the old notation: MMXLIX. Convert the Roman record into the four-digit decimal year. The terminal will accept no guessed date.”' },
+    { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised it. SECURITY CALIBRATION: rotate every digit seven positions clockwise on a ten-symbol wheel; after 9, wrap to 0.' },
     { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' },
     { id: 'c4_subject405', chapter: 'SECRET ARCHIVE - SUBJECT 405', position: new THREE.Vector3(-3.3, 1.7, -1.5), title: 'SUBJECT 405 // SEALED NOTE', body: 'The next subject was not a replacement. It was a contingency: a memory seed designed to awaken if Subject 404 ever chose to reboot Mnemosyne.' }
 ];
@@ -1000,6 +1000,11 @@ document.addEventListener('keydown', (event) => {
 passwordForm.addEventListener('submit', (event) => {
     event.preventDefault();
 
+    if (!collectedClues.has('c1_voice')) {
+        terminalFeedback.textContent = 'ACCESS DENIED // RECOVER VOICE TRANSCRIPT 01 BEFORE DECODING';
+        terminalFeedback.className = 'terminal-warning';
+        return;
+    }
     if (terminalInput.value.trim() === '2049') {
         doorUnlocked = true;
         playSystemTone(740,.3);
@@ -1021,6 +1026,8 @@ const secretCode = document.getElementById('secret-code');
 const secretFeedback = document.getElementById('secret-feedback');
 restrictToFourDigits(secretCode);
 if (secretFileDecrypted) {
+    document.getElementById('subject405-reveal').style.display = 'block';
+    document.querySelector('.objective').textContent = 'SUBJECT 405 RECORD RESTORED // RETURN TO THE MEMORY CORE';
     secretFeedback.textContent = 'SEALED RECORD DECRYPTED // SUBJECT 405 CONFIRMED';
     secretFeedback.className = 'terminal-success';
     secretCode.value = '405';
@@ -1031,6 +1038,8 @@ secretForm.addEventListener('submit',(event)=>{
     event.preventDefault();
     if(secretCode.value.trim()==='405') {
         secretFileDecrypted = true;
+        document.getElementById('subject405-reveal').style.display = 'block';
+        document.querySelector('.objective').textContent = 'SUBJECT 405 RECORD RESTORED // RETURN TO THE MEMORY CORE';
         secretFeedback.textContent='SEALED RECORD DECRYPTED // SUBJECT 405 CONFIRMED';
         playSystemTone(1040,.45);
         secretFeedback.className='terminal-success';
@@ -1051,7 +1060,13 @@ restrictToFourDigits(mainframeCode);
 mainframeForm.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!archiveRecovered) {
-        mainframeFeedback.textContent = 'ACCESS DENIED // RECOVER THE ARCHIVE FIRST';
+        mainframeFeedback.textContent = 'ACCESS DENIED // RECOVER THE RESEARCH ARCHIVE FIRST';
+        mainframeFeedback.className = 'terminal-warning';
+        return;
+    }
+    if (!collectedClues.has('c2_trial')) {
+        mainframeFeedback.textContent = 'ACCESS DENIED // TRIAL OBSERVATION CALIBRATION KEY NOT RECOVERED';
+        mainframeFeedback.className = 'terminal-warning';
         return;
     }
     if (mainframeCode.value.trim() === '9402') {
@@ -1090,6 +1105,19 @@ function formatPlayTime(milliseconds) {
 
 function beginEnding(endingKey) {
     if (endingChosen) return;
+    if (!secretFileDecrypted) {
+        // Subject 405's testimony is a mandatory story key for every ending.
+        truthInterface.style.display = 'none';
+        terminalOpen = false;
+        transitionToChapter(
+            'SECRET ARCHIVE - SUBJECT 405',
+            { x: 0, y: 1.7, z: 4.3 },
+            2,
+            'FINAL OVERRIDE LOCKED: DECRYPT THE SUBJECT 405 RECORD'
+        );
+        controls.lock();
+        return;
+    }
     endingChosen = true;
     terminalOpen = true;
     controls.unlock();
