@@ -336,6 +336,12 @@ const chapter2Door = createChapterDoor(
     { x: 0, y: 0, z: 5.7 }
 );
 
+// Chapter 3 return door: lets players revisit the facility before finalising an ending.
+const chapter3ReturnDoor = createChapterDoor(
+    chapter3Group,
+    { x: 0, y: 0, z: 5.7 }
+);
+
 // ==========================================
 // CHAPTER 2 - WALLS
 // ==========================================
