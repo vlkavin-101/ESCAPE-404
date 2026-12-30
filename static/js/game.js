@@ -1175,6 +1175,14 @@ function beginEnding(endingKey) {
         );
         startScreen.style.display = 'none';
         controls.lock();
+        // If the browser rejects the pointer-lock request, expose the normal
+        // RESUME control instead of leaving the player in a frozen, hidden state.
+        window.setTimeout(() => {
+            if (!controls.isLocked) {
+                startButton.textContent = 'RESUME';
+                startScreen.style.display = 'flex';
+            }
+        }, 350);
         showFacilityAlert('FINAL OVERRIDE LOCKED // SUBJECT 405 EVIDENCE REQUIRED', 4200);
         return;
     }
