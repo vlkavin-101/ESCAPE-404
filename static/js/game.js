@@ -1210,6 +1210,58 @@ closeTerminal.addEventListener('click', () => closeModalAndResume(terminalInterf
 closeArchive.addEventListener('click', () => closeModalAndResume(archiveInterface));
 closeSecret.addEventListener('click', () => closeModalAndResume(secretInterface));
 
+// LIVING FACILITY SYSTEMS
+const livingDust = [];
+function createDustField(group, count=70) {
+    const positions = new Float32Array(count * 3), phases = [];
+    for (let i=0;i<count;i++) {
+        positions[i*3]=(Math.random()-.5)*10;
+        positions[i*3+1]=.35+Math.random()*4.1;
+        positions[i*3+2]=(Math.random()-.5)*10;
+        phases.push(Math.random()*Math.PI*2);
+    }
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    const points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0x9bb6c8,size:.025,transparent:true,opacity:.32,depthWrite:false}));
+    group.add(points); livingDust.push({points,phases});
+}
+[chapterGroup,chapter2Group,chapter3Group,secretArchiveGroup].forEach(group=>createDustField(group));
+const horrorOverlay=document.createElement('div');
+horrorOverlay.id='facility-alert';
+horrorOverlay.innerHTML='<span>MNEMOSYNE // INTERNAL NOTICE</span><strong></strong>';
+document.getElementById('game-ui').appendChild(horrorOverlay);
+let nextFacilityEvent=performance.now()+18000, alertTimeout=null, lastAmbientPulse=0;
+function showFacilityAlert(message,duration=2600) {
+    horrorOverlay.querySelector('strong').textContent=message;
+    horrorOverlay.classList.add('active');
+    window.clearTimeout(alertTimeout);
+    alertTimeout=window.setTimeout(()=>horrorOverlay.classList.remove('active'),duration);
+}
+function playDistantSignal() {
+    if(!ambienceContext) return;
+    const now=ambienceContext.currentTime, osc=ambienceContext.createOscillator(), gain=ambienceContext.createGain(), filter=ambienceContext.createBiquadFilter();
+    osc.type='sawtooth'; osc.frequency.setValueAtTime(76+Math.random()*24,now);
+    osc.frequency.exponentialRampToValueAtTime(42,now+1.8);
+    filter.type='lowpass'; filter.frequency.value=180;
+    gain.gain.setValueAtTime(.0001,now); gain.gain.exponentialRampToValueAtTime(.025,now+.25); gain.gain.exponentialRampToValueAtTime(.0001,now+2);
+    osc.connect(filter); filter.connect(gain); gain.connect(ambienceContext.destination);
+    osc.start(now); osc.stop(now+2.05);
+}
+function triggerFacilityEvent() {
+    const events=['MOTION DETECTED IN AN UNMANNED SECTOR.','SECURITY FEED LOST // CAMERA 07.','SUBJECT 404: PLEASE REMAIN WHERE YOU ARE.','AUDIO LOG FOUND // SOURCE: UNIDENTIFIED.','CONTAINMENT STATUS: REVIEWING.'];
+    showFacilityAlert(events[Math.floor(Math.random()*events.length)]);
+    playDistantSignal();
+    const activeLights=currentChapterName==='CHAPTER 1 - THE TERMINAL'?[mainLight,secondaryLight]
+        :currentChapterName==='CHAPTER 2 - THE FORGOTTEN FACILITY'?[chapter2MainLight,chapter2SecondaryLight]
+        :currentChapterName==='CHAPTER 3 - THE TRUTH'?[coreLight]:[secretLamp];
+    activeLights.forEach(light=>{
+        const original=light.intensity; light.intensity=.15;
+        window.setTimeout(()=>{light.intensity=original*.35;},110);
+        window.setTimeout(()=>{light.intensity=original;},260);
+    });
+    nextFacilityEvent=performance.now()+26000+Math.random()*26000;
+}
+
 // ==========================================
 // 11. ANIMATION LOOP
 // ==========================================
@@ -1221,6 +1273,19 @@ function animate() {
     const delta = Math.min(clock.getDelta(), 0.05);
 
     updateMovement(delta);
+    livingDust.forEach(({points,phases})=>{
+        const attr=points.geometry.attributes.position;
+        for(let i=0;i<phases.length;i++){
+            attr.array[i*3+1]+=Math.sin(clock.elapsedTime*.7+phases[i])*.0009;
+            attr.array[i*3]+=Math.cos(clock.elapsedTime*.35+phases[i])*.0005;
+        }
+        attr.needsUpdate=true;
+    });
+    if(controls.isLocked&&!terminalOpen&&!endingChosen&&performance.now()>nextFacilityEvent) triggerFacilityEvent();
+    if(controls.isLocked&&!terminalOpen&&clock.elapsedTime-lastAmbientPulse>13){
+        lastAmbientPulse=clock.elapsedTime;
+        if(Math.random()>.55) playDistantSignal();
+    }
     animatedFans.forEach((fan,index)=>{ fan.rotation.z += delta*(index%2 ? -1.1 : 1.1); });
     emergencyLights.forEach((light,index)=>{ light.intensity = 2.5 + (Math.sin(clock.elapsedTime*3.1+index)*.5+.5)*2.8; });
     mainLight.intensity = 32 + Math.sin(clock.elapsedTime*1.7)*2.2;
