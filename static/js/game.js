@@ -832,7 +832,11 @@ function renderJournal() {
 function toggleJournal(forceOpen) {
     const panel = document.getElementById('journal-interface');
     if (!panel) return;
-    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.style.display !== 'flex';
+    const isJournalOpen = panel.style.display === 'flex';
+    const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !isJournalOpen;
+    if (shouldOpen && terminalOpen && !isJournalOpen) {
+        return;
+    }
     panel.style.display = shouldOpen ? 'flex' : 'none';
     if (shouldOpen) { renderJournal(); controls.unlock(); terminalOpen = true; }
     else { terminalOpen = false; controls.lock(); }
@@ -1106,6 +1110,13 @@ document.addEventListener('keydown', (event) => {
 });
 
 // Chapter 1 access code puzzle
+if (doorUnlocked) {
+    terminalFeedback.textContent = 'ACCESS GRANTED // EXIT DOOR UNLOCKED';
+    terminalFeedback.className = 'terminal-success';
+    terminalInput.value = '2049';
+    terminalInput.disabled = true;
+    passwordForm.querySelector('button').disabled = true;
+}
 passwordForm.addEventListener('submit', (event) => {
     event.preventDefault();
 
@@ -1157,6 +1168,7 @@ secretForm.addEventListener('submit',(event)=>{
         secretFeedback.textContent='SEALED RECORD DECRYPTED // SUBJECT 405 CONFIRMED';
         playSystemTone(1040,.45);
         secretFeedback.className='terminal-success';
+        secretCode.disabled = true;
         secretForm.querySelector('button').disabled=true;
         saveProgress();
     } else {
@@ -1170,6 +1182,13 @@ const mainframeForm = document.getElementById('mainframe-form');
 const mainframeCode = document.getElementById('mainframe-code');
 const mainframeFeedback = document.getElementById('mainframe-feedback');
 restrictToFourDigits(mainframeCode);
+if (mainframeUnlocked) {
+    mainframeFeedback.textContent = 'EXECUTIVE CLEARANCE ACCEPTED // MAINFRAME ACCESS RESTORED';
+    mainframeFeedback.className = 'terminal-success';
+    mainframeCode.value = '9402';
+    mainframeCode.disabled = true;
+    mainframeForm.querySelector('button').disabled = true;
+}
 
 mainframeForm.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -1189,6 +1208,7 @@ mainframeForm.addEventListener('submit', (event) => {
         saveProgress();
         mainframeFeedback.textContent = 'EXECUTIVE CLEARANCE ACCEPTED // MAINFRAME ACCESS RESTORED';
         mainframeFeedback.className = 'terminal-success';
+        mainframeCode.disabled = true;
         mainframeForm.querySelector('button').disabled = true;
         document.querySelector('.objective').textContent =
             'CHAPTER 2 COMPLETE: CORE CHAMBER UNLOCKED';
