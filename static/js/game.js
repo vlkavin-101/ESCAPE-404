@@ -4,6 +4,14 @@ import { createTerminal } from './objects/terminal.js';
 import { loadModel } from './loaders/modelLoader.js';
 import { ChapterManager } from './systems/chapterManager.js';
 import { ChapterTransition } from './systems/chapterTransition.js';
+import {
+    canEnterChapter,
+    CHAPTER_ONE,
+    CHAPTER_TWO,
+    CHAPTER_THREE,
+    SECRET_ARCHIVE,
+    restoreProgress
+} from './systems/chapterProgression.js';
 import { createChapterDoor } from './objects/chapterDoor.js';
 import { createResearchConsole } from './objects/researchConsole.js';
 import { createMainframePanel } from './objects/mainframePanel.js';
@@ -27,9 +35,6 @@ const chapter2Group = chapterManager.createChapter(
 );
 const chapter3Group = chapterManager.createChapter('CHAPTER 3 - THE TRUTH');
 const secretArchiveGroup = chapterManager.createChapter('SECRET ARCHIVE - SUBJECT 405');
-
-// LOAD CHAPTER 1
-chapterManager.loadChapter('CHAPTER 1 - THE TERMINAL');
 
 scene.background = new THREE.Color(0x080808);
 
@@ -762,26 +767,37 @@ let endingChosen = false;
 let mainframeUnlocked = false;
 let doorUnlocked = false;
 let archiveRecovered = false;
+let secretFileDecrypted = false;
 
 // Persistent evidence and progression. Saves locally in this browser.
 const SAVE_KEY = 'escape404-progress-v5';
 let savedProgress = {};
-try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
-// Restore only progression states whose prerequisite evidence is also present.
-// This prevents stale or edited local saves from bypassing puzzle gates.
-const collectedClues = new Set(Array.isArray(savedProgress.collectedClues) ? savedProgress.collectedClues : []);
-doorUnlocked = Boolean(savedProgress.doorUnlocked && collectedClues.has('c1_voice'));
-archiveRecovered = Boolean(savedProgress.archiveRecovered && doorUnlocked);
-mainframeUnlocked = Boolean(savedProgress.mainframeUnlocked && archiveRecovered &&
-    collectedClues.has('c1_voice') && collectedClues.has('c2_trial'));
-let secretFileDecrypted = Boolean(savedProgress.secretFileDecrypted &&
-    mainframeUnlocked && collectedClues.has('c4_subject405'));
+try {
+    const storedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    savedProgress = storedProgress && typeof storedProgress === 'object' && !Array.isArray(storedProgress)
+        ? storedProgress
+        : {};
+} catch (_) { savedProgress = {}; }
+const restoredProgress = restoreProgress(savedProgress);
+const collectedClues = restoredProgress.collectedClues;
+doorUnlocked = restoredProgress.doorUnlocked;
+archiveRecovered = restoredProgress.archiveRecovered;
+mainframeUnlocked = restoredProgress.mainframeUnlocked;
+secretFileDecrypted = restoredProgress.secretFileDecrypted;
 const clueRecords = [
     { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“The date survived in the old notation: MMXLIX. Convert the Roman record into the four-digit decimal year. The terminal will accept no guessed date.”' },
     { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised it. SECURITY CALIBRATION: rotate every digit seven positions clockwise on a ten-symbol wheel; after 9, wrap to 0.' },
     { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' },
     { id: 'c4_subject405', chapter: 'SECRET ARCHIVE - SUBJECT 405', position: new THREE.Vector3(-3.3, 1.7, -1.5), title: 'SUBJECT 405 // SEALED NOTE', body: 'The next subject was not a replacement. It was a contingency: a memory seed designed to awaken if Subject 404 ever chose to reboot Mnemosyne.' }
 ];
+
+chapterManager.setChapterAccessPolicy(chapterName => canEnterChapter(chapterName, {
+    doorUnlocked,
+    archiveRecovered,
+    mainframeUnlocked,
+    collectedClues
+}));
+chapterManager.loadChapter(CHAPTER_ONE);
 
 // Visible, glowing evidence markers so clues can be discovered through exploration.
 clueRecords.forEach((clue, index) => {
@@ -813,7 +829,9 @@ clueRecords.forEach((clue, index) => {
 });
 function saveProgress() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-        doorUnlocked, mainframeUnlocked, archiveRecovered, secretFileDecrypted,
+        doorUnlocked, mainframeUnlocked, archiveRecovered,
+        archiveRecoveryVerified: archiveRecovered,
+        secretFileDecrypted,
         collectedClues: Array.from(collectedClues),
         savedAt: new Date().toISOString()
     }));
@@ -848,6 +866,9 @@ let creditsTimer = null;
 const terminalInput = document.getElementById('terminal-password');
 const terminalFeedback = document.getElementById('terminal-feedback');
 const passwordForm = document.getElementById('password-form');
+const archiveForm = document.getElementById('archive-form');
+const archiveCode = document.getElementById('archive-code');
+const archiveFeedback = document.getElementById('archive-feedback');
 
 function restrictToFourDigits(input) {
     input.addEventListener('input', () => {
@@ -860,6 +881,15 @@ function restrictToFourDigits(input) {
     });
 }
 restrictToFourDigits(terminalInput);
+restrictToFourDigits(archiveCode);
+
+if (archiveRecovered) {
+    archiveFeedback.textContent = 'TRACE VERIFIED // ARCHIVE RECORD RECOVERED';
+    archiveFeedback.className = 'terminal-success';
+    archiveCode.value = '2735';
+    archiveCode.disabled = true;
+    archiveForm.querySelector('button').disabled = true;
+}
 
 
 function updateChapterHud(chapterNumber, objective) {
@@ -870,27 +900,20 @@ function updateChapterHud(chapterNumber, objective) {
 }
 
 function transitionToChapter(chapterName, position, chapterNumber, objective) {
-    // Central progression gate: no direct chapter skipping, even if an interaction is triggered unexpectedly.
-    if (chapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY' &&
-        (!doorUnlocked || !collectedClues.has('c1_voice'))) {
-        showFacilityAlert('ACCESS DENIED // DECODE THE TERMINAL FIRST');
-        return false;
-    }
-    if (chapterName === 'CHAPTER 3 - THE TRUTH' &&
-        (!mainframeUnlocked || !archiveRecovered || !collectedClues.has('c2_trial'))) {
-        showFacilityAlert('CORE ACCESS DENIED // EXECUTIVE RECORD INCOMPLETE');
-        return false;
-    }
-    if (chapterName === 'SECRET ARCHIVE - SUBJECT 405' &&
-        (!mainframeUnlocked || !collectedClues.has('c1_voice') || !collectedClues.has('c2_trial'))) {
-        showFacilityAlert('SEALED ARCHIVE // PRIOR EVIDENCE REQUIRED');
+    if (!chapterTransition.switchChapter(chapterName, position)) {
+        const denialMessages = {
+            [CHAPTER_TWO]: 'ACCESS DENIED // DECODE THE TERMINAL FIRST',
+            [CHAPTER_THREE]: 'CORE ACCESS DENIED // EXECUTIVE RECORD INCOMPLETE',
+            [SECRET_ARCHIVE]: 'SEALED ARCHIVE // PRIOR EVIDENCE REQUIRED'
+        };
+        showFacilityAlert(denialMessages[chapterName] || 'ACCESS DENIED // CHAPTER UNAVAILABLE');
         return false;
     }
     startFacilityAudio();
     playSystemTone(520,.2);
     currentChapterName = chapterName;
-    chapterTransition.switchChapter(chapterName, position);
     updateChapterHud(chapterNumber, objective);
+    return true;
 }
 
 function checkTerminalDistance() {
@@ -1036,12 +1059,7 @@ document.addEventListener('keydown', (event) => {
             terminalOpen = true;
             archiveInterface.style.display = 'flex';
             controls.unlock();
-            if (!archiveRecovered) {
-                archiveRecovered = true;
-                saveProgress();
-                document.querySelector('.objective').textContent =
-                    'OBJECTIVE: USE THE ARCHIVE CHECKSUM AT THE MAINFRAME';
-            }
+            if (!archiveRecovered) window.setTimeout(() => archiveCode.focus(), 100);
             return;
         }
 
@@ -1137,6 +1155,33 @@ passwordForm.addEventListener('submit', (event) => {
         terminalFeedback.textContent = 'ACCESS DENIED // INCORRECT ACCESS CODE';
         terminalFeedback.className = 'terminal-warning';
         terminalInput.select();
+    }
+});
+
+archiveForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (archiveRecovered) return;
+
+    if (!collectedClues.has('c2_trial')) {
+        archiveFeedback.textContent = 'ACCESS DENIED // RECOVER THE TRIAL OBSERVATION FIRST';
+        archiveFeedback.className = 'terminal-warning';
+        return;
+    }
+
+    if (archiveCode.value.trim() === '2735') {
+        archiveRecovered = true;
+        playSystemTone(820, .3);
+        saveProgress();
+        archiveFeedback.textContent = 'TRACE VERIFIED // ARCHIVE RECORD RECOVERED';
+        archiveFeedback.className = 'terminal-success';
+        archiveCode.disabled = true;
+        archiveForm.querySelector('button').disabled = true;
+        document.querySelector('.objective').textContent =
+            'OBJECTIVE: USE THE ARCHIVE CHECKSUM AT THE MAINFRAME';
+    } else {
+        archiveFeedback.textContent = 'ACCESS DENIED // TRACE DOES NOT MATCH THE RECOVERY NOTE';
+        archiveFeedback.className = 'terminal-warning';
+        archiveCode.select();
     }
 });
 

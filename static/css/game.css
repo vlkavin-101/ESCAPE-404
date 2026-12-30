@@ -255,7 +255,10 @@ body {
     font-weight: bold;
 }
 .password-row button:disabled { opacity: .5; cursor: default; }
-#terminal-feedback { margin-top: 12px; font-size: 12px; }
+#terminal-feedback, #archive-feedback, #mainframe-feedback, #secret-feedback {
+    margin-top: 12px;
+    font-size: 12px;
+}
 .terminal-success { color: #70e39a !important; }
 
 

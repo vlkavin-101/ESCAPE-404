@@ -115,6 +115,14 @@
                     <p>> The trace is not the checksum. Recover the TRIAL OBSERVATION and use its ten-symbol wheel calibration. Rotate each trace digit clockwise by the recovered shift; wrap past 9 back to 0.</p>
                     <p class="archive-warning">NOTICE: ACCESS TO THE MAINFRAME REQUIRES EXECUTIVE CLEARANCE.</p>
                     <p class="archive-signature">END OF RECOVERED FILE // ARCHIVE INTEGRITY 62%</p>
+                    <form id="archive-form" class="password-form">
+                        <label for="archive-code">RECONCILE THE EXECUTIVE TRACE</label>
+                        <div class="password-row">
+                            <input id="archive-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----" aria-label="Executive trace">
+                            <button type="submit">VERIFY TRACE</button>
+                        </div>
+                        <p id="archive-feedback" aria-live="polite">STATUS: TRACE NOT RECONCILED</p>
+                    </form>
                 </div>
             </div>
         </div>

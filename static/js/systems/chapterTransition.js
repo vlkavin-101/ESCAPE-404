@@ -11,8 +11,10 @@ export class ChapterTransition {
     switchChapter(chapterName, position) {
         // Keep pointer lock during chapter changes. Unlocking here triggers
         // the pause screen and can accidentally restart the opening cutscene.
-// Load requested chapter
-        this.chapterManager.loadChapter(chapterName);
+        // Do not move the player unless the chapter manager accepted the gate.
+        if (!this.chapterManager.loadChapter(chapterName)) {
+            return false;
+        }
 
         // Move player to new location
         this.camera.position.set(
@@ -22,6 +24,7 @@ export class ChapterTransition {
         );
 
         console.log('Transitioned to:', chapterName);
+        return true;
 
     }
 
