@@ -700,14 +700,18 @@ let doorUnlocked = false;
 let archiveRecovered = false;
 
 // Persistent evidence and progression. Saves locally in this browser.
-const SAVE_KEY = 'escape404-progress-v3';
+const SAVE_KEY = 'escape404-progress-v4';
 let savedProgress = {};
 try { savedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { savedProgress = {}; }
-let secretFileDecrypted = Boolean(savedProgress.secretFileDecrypted);
-doorUnlocked = Boolean(savedProgress.doorUnlocked);
-mainframeUnlocked = Boolean(savedProgress.mainframeUnlocked);
-archiveRecovered = Boolean(savedProgress.archiveRecovered);
+// Restore only progression states whose prerequisite evidence is also present.
+// This prevents stale or edited local saves from bypassing puzzle gates.
 const collectedClues = new Set(Array.isArray(savedProgress.collectedClues) ? savedProgress.collectedClues : []);
+doorUnlocked = Boolean(savedProgress.doorUnlocked && collectedClues.has('c1_voice'));
+archiveRecovered = Boolean(savedProgress.archiveRecovered && doorUnlocked);
+mainframeUnlocked = Boolean(savedProgress.mainframeUnlocked && archiveRecovered &&
+    collectedClues.has('c1_voice') && collectedClues.has('c2_trial'));
+let secretFileDecrypted = Boolean(savedProgress.secretFileDecrypted &&
+    mainframeUnlocked && collectedClues.has('c4_subject405'));
 const clueRecords = [
     { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“The date survived in the old notation: MMXLIX. Convert the Roman record into the four-digit decimal year. The terminal will accept no guessed date.”' },
     { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised it. SECURITY CALIBRATION: rotate every digit seven positions clockwise on a ten-symbol wheel; after 9, wrap to 0.' },
@@ -1159,16 +1163,18 @@ function beginEnding(endingKey) {
         return;
     }
     if (!collectedClues.has('c4_subject405')) {
-        // Do not strand the player at the final choice: route directly to the
-        // optional-looking but mandatory Subject 405 archive and explain the task.
+        // Return to the familiar Chapter 2 hub first. The player can then
+        // enter the sealed archive through its normal doorway and retain control.
         truthInterface.style.display = 'none';
         terminalOpen = false;
         transitionToChapter(
-            'SECRET ARCHIVE - SUBJECT 405',
-            { x: 0, y: 1.7, z: 4.3 },
+            'CHAPTER 2 - THE FORGOTTEN FACILITY',
+            { x: 0, y: 1.7, z: -4.2 },
             2,
-            'MANDATORY EVIDENCE: RECOVER THE SUBJECT 405 SEALED NOTE, THEN DECRYPT 405'
+            'MANDATORY EVIDENCE: ENTER THE SEALED ARCHIVE, RECOVER THE NOTE, THEN DECRYPT 405'
         );
+        startScreen.style.display = 'none';
+        controls.lock();
         showFacilityAlert('FINAL OVERRIDE LOCKED // SUBJECT 405 EVIDENCE REQUIRED', 4200);
         return;
     }
