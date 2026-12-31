@@ -512,3 +512,102 @@ body {
 #facility-alert span{display:block;margin-bottom:8px;color:#ff6475;font-size:9px;letter-spacing:2px}
 #facility-alert strong{font-size:clamp(11px,1.5vw,14px);letter-spacing:1.5px;font-weight:500}
 @media(prefers-reduced-motion:reduce){#facility-alert{transition:none}}
+
+/* The Forgotten Wing puzzle panels */
+.wing-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(1, 5, 10, .94);
+    color: #dce8f2;
+    font-family: monospace;
+    pointer-events: auto;
+}
+.wing-window {
+    width: min(760px, 94vw);
+    max-height: 90vh;
+    overflow: auto;
+    border: 1px solid #a73342;
+    background: linear-gradient(145deg, #11151b, #05080c);
+    box-shadow: 0 0 42px rgba(190, 33, 54, .2);
+}
+.wing-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 20px;
+    border-bottom: 1px solid #692a35;
+    color: #ff6977;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+}
+.wing-header button,
+.wing-content button {
+    padding: 10px 14px;
+    border: 1px solid #a73342;
+    background: rgba(100, 18, 30, .32);
+    color: #ffe2e5;
+    font: bold 10px monospace;
+    letter-spacing: 1px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.wing-content { padding: 24px; line-height: 1.8; }
+.wing-content h2 { margin: 8px 0 16px; color: #f3f6fa; font-size: 20px; letter-spacing: 2px; }
+.wing-kicker { margin-bottom: 18px; color: #9eb4c6; font-size: 10px; letter-spacing: 1px; }
+.wing-form { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(210px, 1.3fr); gap: 10px 14px; align-items: center; }
+.wing-form > label { color: #e48a94; font-size: 10px; letter-spacing: 1px; }
+.wing-form select {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid #4d5965;
+    background: #0c1118;
+    color: #edf3fa;
+    font: 11px monospace;
+}
+.wing-form > button,
+.wing-form > p { grid-column: 1 / -1; }
+.wing-form > button { min-height: 42px; }
+.wing-form > p { min-height: 20px; font-size: 11px; }
+.wing-form .terminal-warning { color: #ff5666; }
+.wing-form .terminal-success { color: #73e5a0 !important; }
+.wing-recording-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wing-recording-list button { min-height: 44px; text-align: left; }
+#wing-recording-playback {
+    min-height: 76px;
+    margin: 14px 0;
+    padding: 13px;
+    border-left: 2px solid #49a9df;
+    background: rgba(45, 114, 152, .12);
+    color: #c4deee;
+    white-space: pre-wrap;
+    font: 11px/1.8 monospace;
+}
+.wing-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 11px; min-height: 36px; }
+.wing-check input { width: 18px; height: 18px; accent-color: #ef4356; }
+.wing-revelation {
+    margin-top: 20px;
+    padding: 16px;
+    border-left: 2px solid #58baff;
+    background: rgba(35, 101, 151, .12);
+    color: #b6dcf5;
+    letter-spacing: 1px;
+}
+.wing-final-window { border-color: #55b8ff; box-shadow: 0 0 46px rgba(50, 154, 230, .28); }
+.wing-final-window .wing-header { border-color: #255279; color: #8bcfff; }
+#wing-final-text { color: #d8ecfa; white-space: pre-wrap; font: 13px/2 monospace; letter-spacing: 1.4px; }
+#wing-final-proceed { margin-top: 24px; border-color: #55b8ff; background: rgba(25, 82, 124, .35); }
+@media(max-width:600px) {
+    .wing-content { padding: 18px; }
+    .wing-form { grid-template-columns: 1fr; }
+    .wing-form > label { margin-top: 6px; }
+    .wing-form > button, .wing-form > p, .wing-check { grid-column: auto; }
+    .wing-recording-list { grid-template-columns: 1fr; }
+    .wing-header { align-items: flex-start; }
+}

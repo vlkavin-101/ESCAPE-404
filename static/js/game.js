@@ -9,9 +9,11 @@ import {
     CHAPTER_ONE,
     CHAPTER_TWO,
     CHAPTER_THREE,
+    CHAPTER_FOUR,
     SECRET_ARCHIVE,
     restoreProgress
 } from './systems/chapterProgression.js';
+import { createForgottenWing } from './systems/forgottenWing.js';
 import { createChapterDoor } from './objects/chapterDoor.js';
 import { createResearchConsole } from './objects/researchConsole.js';
 import { createMainframePanel } from './objects/mainframePanel.js';
@@ -26,14 +28,11 @@ const chapterManager = new ChapterManager(scene);
 
 // CREATE CHAPTER 1
 const chapterGroup = chapterManager.createChapter(
-    'CHAPTER 1 - THE TERMINAL'
+    CHAPTER_ONE
 );
-
-// CREATE CHAPTER 2
-const chapter2Group = chapterManager.createChapter(
-    'CHAPTER 2 - THE FORGOTTEN FACILITY'
-);
-const chapter3Group = chapterManager.createChapter('CHAPTER 3 - THE TRUTH');
+const forgottenWingGroup = chapterManager.createChapter(CHAPTER_TWO);
+const chapter2Group = chapterManager.createChapter(CHAPTER_THREE);
+const chapter3Group = chapterManager.createChapter(CHAPTER_FOUR);
 const secretArchiveGroup = chapterManager.createChapter('SECRET ARCHIVE - SUBJECT 405');
 
 scene.background = new THREE.Color(0x080808);
@@ -153,7 +152,7 @@ const secretInterface = document.getElementById('secret-interface');
 const closeSecret = document.getElementById('close-secret');
 
 let terminalOpen = false;
-let currentChapterName = 'CHAPTER 1 - THE TERMINAL';
+let currentChapterName = CHAPTER_ONE;
 
 const cutscene = document.getElementById('story-cutscene');
 const cutsceneKicker = document.getElementById('cutscene-kicker');
@@ -283,7 +282,7 @@ floor.receiveShadow = true;
 chapterGroup.add(floor);
 
 // ==========================================
-// CHAPTER 2 - FLOOR
+// CHAPTER 3 - FLOOR
 // ==========================================
 
 const chapter2FloorGeometry = new THREE.PlaneGeometry(
@@ -356,20 +355,20 @@ const chapter1Door = createChapterDoor(
     { x: 0, y: 0, z: -5.7 }
 );
 
-// Chapter 2 return door
+// Chapter 3 return door
 const chapter2Door = createChapterDoor(
     chapter2Group,
     { x: 0, y: 0, z: 5.7 }
 );
 
-// Chapter 3 return door: lets players revisit the facility before finalising an ending.
+// Chapter 4 return door: lets players revisit the facility before finalising an ending.
 const chapter3ReturnDoor = createChapterDoor(
     chapter3Group,
     { x: 0, y: 0, z: 5.7 }
 );
 
 // ==========================================
-// CHAPTER 2 - WALLS
+// CHAPTER 3 - WALLS
 // ==========================================
 
 const chapter2WallMaterial = new THREE.MeshStandardMaterial({
@@ -432,7 +431,7 @@ ceiling.position.y = 5;
 chapterGroup.add(ceiling);
 
 // ==========================================
-// CHAPTER 2 - CEILING
+// CHAPTER 3 - CEILING
 // ==========================================
 
 const chapter2CeilingGeometry = new THREE.PlaneGeometry(12, 12);
@@ -486,7 +485,7 @@ secondaryLight.position.set(3, 3.5, -3);
 chapterGroup.add(secondaryLight);
 
 // ==========================================
-// CHAPTER 2 - LIGHTING
+// CHAPTER 3 - LIGHTING
 // ==========================================
 
 const chapter2AmbientLight = new THREE.AmbientLight(
@@ -519,7 +518,7 @@ chapter2Group.add(chapter2SecondaryLight);
 
 // ==========================================
 
-// CHAPTER 3 - THE MEMORY CORE CHAMBER
+// CHAPTER 4 - THE MEMORY CORE CHAMBER
 const coreFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12),
     new THREE.MeshStandardMaterial({ color: 0x10151b, metalness: 0.4, roughness: 0.65 }));
 coreFloor.rotation.x = -Math.PI / 2;
@@ -587,9 +586,9 @@ secretArchiveGroup.add(secretConsole);
 
 // Industrial dressing, readable environmental clues, and solid prop collision.
 const collisionObstacles = new Map([
-    ['CHAPTER 1 - THE TERMINAL', [{x:-2.7,z:-1.7,hx:.65,hz:.55},{x:2.2,z:2.7,hx:.55,hz:.65}]],
-    ['CHAPTER 2 - THE FORGOTTEN FACILITY', [{x:-1.8,z:2.3,hx:.75,hz:.45},{x:2.4,z:-2.2,hx:.55,hz:.7}]],
-    ['CHAPTER 3 - THE TRUTH', []],
+    [CHAPTER_ONE, [{x:-2.7,z:-1.7,hx:.65,hz:.55},{x:2.2,z:2.7,hx:.55,hz:.65}]],
+    [CHAPTER_THREE, [{x:-1.8,z:2.3,hx:.75,hz:.45},{x:2.4,z:-2.2,hx:.55,hz:.7}]],
+    [CHAPTER_FOUR, []],
     ['SECRET ARCHIVE - SUBJECT 405', [{x:-2.7,z:1.7,hx:.6,hz:.6},{x:2.7,z:1.7,hx:.6,hz:.6}]]
 ]);
 const animatedFans = [];
@@ -618,9 +617,9 @@ function addIndustrialSet(group, accent, chapterKey) {
         blade.position.y=.48; blade.rotation.z=b*Math.PI/2; fan.add(blade);
     }
     fan.position.set(4.9,3.6,4.4); group.add(fan); animatedFans.push(fan);
-    const propPositions = chapterKey === 'CHAPTER 1 - THE TERMINAL'
+    const propPositions = chapterKey === CHAPTER_ONE
         ? [[-2.7,-1.7],[2.2,2.7]]
-        : chapterKey === 'CHAPTER 2 - THE FORGOTTEN FACILITY'
+        : chapterKey === CHAPTER_THREE
             ? [[-1.8,2.3],[2.4,-2.2]]
             : chapterKey === 'SECRET ARCHIVE - SUBJECT 405'
                 ? [[-2.7,1.7],[2.7,1.7]] : [];
@@ -633,9 +632,9 @@ function addIndustrialSet(group, accent, chapterKey) {
         seam.position.set(x,.65,z); group.add(seam);
     });
 }
-addIndustrialSet(chapterGroup,0xff3d50,'CHAPTER 1 - THE TERMINAL');
-addIndustrialSet(chapter2Group,0xff3d50,'CHAPTER 2 - THE FORGOTTEN FACILITY');
-addIndustrialSet(chapter3Group,0x3d9cff,'CHAPTER 3 - THE TRUTH');
+addIndustrialSet(chapterGroup,0xff3d50,CHAPTER_ONE);
+addIndustrialSet(chapter2Group,0xff3d50,CHAPTER_THREE);
+addIndustrialSet(chapter3Group,0x3d9cff,CHAPTER_FOUR);
 addIndustrialSet(secretArchiveGroup,0x3d9cff,'SECRET ARCHIVE - SUBJECT 405');
 
 // Active surveillance: ceiling-mounted cameras follow the player in every area.
@@ -724,6 +723,18 @@ function updateMovement(delta) {
             footstepCooldown = 0.42;
         }
         const step=4*delta/magnitude;
+        if (currentChapterName === CHAPTER_TWO) {
+            const nextX = THREE.MathUtils.clamp(camera.position.x + dx * step, -5.55, 5.55);
+            const nextZ = THREE.MathUtils.clamp(camera.position.z + dz * step, -62.2, 6.2);
+            if (!forgottenWing.collides(nextX, camera.position.z, camera.position.x, camera.position.z)) {
+                camera.position.x = nextX;
+            }
+            if (!forgottenWing.collides(camera.position.x, nextZ, camera.position.x, camera.position.z)) {
+                camera.position.z = nextZ;
+            }
+            camera.position.y = 1.7;
+            return;
+        }
         const roomLimit = currentChapterName === 'SECRET ARCHIVE - SUBJECT 405' ? 4.2 : 5.2;
         const nextX=THREE.MathUtils.clamp(camera.position.x+dx*step,-roomLimit,roomLimit);
         const nextZ=THREE.MathUtils.clamp(camera.position.z+dz*step,-roomLimit,roomLimit);
@@ -734,7 +745,7 @@ function updateMovement(delta) {
 }
 
 // ==========================================
-// CHAPTER 2 - LABORATORY MODEL
+// CHAPTER 3 - LABORATORY MODEL
 // ==========================================
 
 loadModel(
@@ -743,7 +754,7 @@ loadModel(
     { x: 0, y: 0, z: 0 }
 );
 
-// Chapter 2 research archive interactable
+// Chapter 3 research archive interactables
 createResearchConsole(chapter2Group);
 createMainframePanel(chapter2Group);
 
@@ -759,7 +770,7 @@ const terminal = createTerminal(chapterGroup);
 
 const terminalPosition = new THREE.Vector3(4, 1.7, 0);
 const doorPosition = new THREE.Vector3(0, 1.7, -4.8);
-const chapter2ReturnPosition = new THREE.Vector3(0, 1.7, 4.8);
+const chapter3ReturnPosition = new THREE.Vector3(0, 1.7, 4.8);
 const archivePosition = new THREE.Vector3(-4.45, 1.7, 0);
 const mainframePosition = new THREE.Vector3(4.45, 1.7, 0);
 const corePosition = new THREE.Vector3(0, 1.7, -3.5);
@@ -784,20 +795,14 @@ doorUnlocked = restoredProgress.doorUnlocked;
 archiveRecovered = restoredProgress.archiveRecovered;
 mainframeUnlocked = restoredProgress.mainframeUnlocked;
 secretFileDecrypted = restoredProgress.secretFileDecrypted;
+let forgottenWing;
+let forgottenWingProgress = restoredProgress.forgottenWing;
 const clueRecords = [
-    { id: 'c1_voice', chapter: 'CHAPTER 1 - THE TERMINAL', position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“The date survived in the old notation: MMXLIX. Convert the Roman record into the four-digit decimal year. The terminal will accept no guessed date.”' },
-    { id: 'c2_trial', chapter: 'CHAPTER 2 - THE FORGOTTEN FACILITY', position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised it. SECURITY CALIBRATION: rotate every digit seven positions clockwise on a ten-symbol wheel; after 9, wrap to 0.' },
-    { id: 'c3_origin', chapter: 'CHAPTER 3 - THE TRUTH', position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' },
+    { id: 'c1_voice', chapter: CHAPTER_ONE, position: new THREE.Vector3(-3.5, 1.7, 3.2), title: 'VOICE TRANSCRIPT 01', body: '“The date survived in the old notation: MMXLIX. Convert the Roman record into the four-digit decimal year. The terminal will accept no guessed date.”' },
+    { id: 'c2_trial', chapter: CHAPTER_THREE, position: new THREE.Vector3(0, 1.7, -3.2), title: 'TRIAL OBSERVATION', body: 'SUBJECT 404 initiated the first transfer voluntarily. The review board never authorised it. SECURITY CALIBRATION: rotate every digit seven positions clockwise on a ten-symbol wheel; after 9, wrap to 0.' },
+    { id: 'c3_origin', chapter: CHAPTER_FOUR, position: new THREE.Vector3(-3.4, 1.7, 0), title: 'PERSONAL MEMORY', body: 'You designed Mnemosyne to preserve the witnesses. Your own memory was the first archive.' },
     { id: 'c4_subject405', chapter: 'SECRET ARCHIVE - SUBJECT 405', position: new THREE.Vector3(-3.3, 1.7, -1.5), title: 'SUBJECT 405 // SEALED NOTE', body: 'The next subject was not a replacement. It was a contingency: a memory seed designed to awaken if Subject 404 ever chose to reboot Mnemosyne.' }
 ];
-
-chapterManager.setChapterAccessPolicy(chapterName => canEnterChapter(chapterName, {
-    doorUnlocked,
-    archiveRecovered,
-    mainframeUnlocked,
-    collectedClues
-}));
-chapterManager.loadChapter(CHAPTER_ONE);
 
 // Visible, glowing evidence markers so clues can be discovered through exploration.
 clueRecords.forEach((clue, index) => {
@@ -833,11 +838,59 @@ function saveProgress() {
         archiveRecoveryVerified: archiveRecovered,
         secretFileDecrypted,
         collectedClues: Array.from(collectedClues),
+        forgottenWing: forgottenWing ? forgottenWing.snapshot() : forgottenWingProgress,
         savedAt: new Date().toISOString()
     }));
     const status = document.getElementById('save-status');
     if (status) status.textContent = 'LOCAL SAVE // ' + new Date().toLocaleTimeString();
 }
+
+forgottenWing = createForgottenWing(forgottenWingGroup, {
+    initialState: forgottenWingProgress,
+    ui: document.getElementById('game-ui'),
+    onProgress(progress) {
+        forgottenWingProgress = progress;
+        saveProgress();
+    },
+    setObjective(objective) {
+        if (currentChapterName === CHAPTER_TWO) {
+            document.querySelector('.objective').textContent = objective;
+        }
+    },
+    openModal(modal) {
+        terminalOpen = true;
+        modal.style.display = 'flex';
+        controls.unlock();
+    },
+    closeModal: closeModalAndResume,
+    onExit() {
+        transitionToChapter(
+            CHAPTER_THREE,
+            forgottenWing.exitPosition,
+            3,
+            'OBJECTIVE: SEARCH THE FORGOTTEN FACILITY'
+        );
+    },
+    onReturn() {
+        transitionToChapter(
+            CHAPTER_ONE,
+            { x: 0, y: 1.7, z: -4.5 },
+            1,
+            doorUnlocked ? 'OBJECTIVE: RETURN TO THE TERMINAL' : 'OBJECTIVE: SEARCH THE TERMINAL ROOM'
+        );
+    },
+    showAlert: showFacilityAlert,
+    playTone: playSystemTone
+});
+
+chapterManager.setChapterAccessPolicy(chapterName => canEnterChapter(chapterName, {
+    doorUnlocked,
+    archiveRecovered,
+    mainframeUnlocked,
+    collectedClues,
+    forgottenWing: forgottenWing.snapshot()
+}));
+chapterManager.loadChapter(CHAPTER_ONE);
 function renderJournal() {
     const list = document.getElementById('journal-entries');
     if (!list) return;
@@ -903,7 +956,8 @@ function transitionToChapter(chapterName, position, chapterNumber, objective) {
     if (!chapterTransition.switchChapter(chapterName, position)) {
         const denialMessages = {
             [CHAPTER_TWO]: 'ACCESS DENIED // DECODE THE TERMINAL FIRST',
-            [CHAPTER_THREE]: 'CORE ACCESS DENIED // EXECUTIVE RECORD INCOMPLETE',
+            [CHAPTER_THREE]: 'FACILITY ACCESS DENIED // COMPLETE THE FORGOTTEN WING FIRST',
+            [CHAPTER_FOUR]: 'CORE ACCESS DENIED // EXECUTIVE RECORD INCOMPLETE',
             [SECRET_ARCHIVE]: 'SEALED ARCHIVE // PRIOR EVIDENCE REQUIRED'
         };
         showFacilityAlert(denialMessages[chapterName] || 'ACCESS DENIED // CHAPTER UNAVAILABLE');
@@ -913,6 +967,7 @@ function transitionToChapter(chapterName, position, chapterNumber, objective) {
     playSystemTone(520,.2);
     currentChapterName = chapterName;
     updateChapterHud(chapterNumber, objective);
+    if (chapterName === CHAPTER_TWO) forgottenWing.enter();
     return true;
 }
 
@@ -922,7 +977,7 @@ function checkTerminalDistance() {
         return;
     }
 
-    if (currentChapterName === 'CHAPTER 1 - THE TERMINAL') {
+    if (currentChapterName === CHAPTER_ONE) {
         const nearbyClue = clueRecords.find(clue => clue.chapter === currentChapterName && !collectedClues.has(clue.id) && camera.position.distanceTo(clue.position) < 2.1);
         if (nearbyClue) {
             interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + nearbyClue.title;
@@ -946,7 +1001,14 @@ function checkTerminalDistance() {
         return;
     }
 
-    if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+    if (currentChapterName === CHAPTER_TWO) {
+        const prompt = forgottenWing.prompt(camera.position);
+        interactionPrompt.textContent = prompt;
+        interactionPrompt.style.display = prompt ? 'block' : 'none';
+        return;
+    }
+
+    if (currentChapterName === CHAPTER_THREE) {
         const nearbyClue = clueRecords.find(clue => clue.chapter === currentChapterName && !collectedClues.has(clue.id) && camera.position.distanceTo(clue.position) < 2.1);
         if (nearbyClue) {
             interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + nearbyClue.title;
@@ -955,7 +1017,7 @@ function checkTerminalDistance() {
         }
         const archiveDistance = camera.position.distanceTo(archivePosition);
         const mainframeDistance = camera.position.distanceTo(mainframePosition);
-        const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
+        const returnDistance = camera.position.distanceTo(chapter3ReturnPosition);
         const secretDoorDistance = camera.position.distanceTo(new THREE.Vector3(0,1.7,-4.7));
         if (mainframeUnlocked && collectedClues.has('c1_voice') && collectedClues.has('c2_trial') && secretDoorDistance < 2.4) {
             interactionPrompt.textContent = 'PRESS [E] TO ENTER THE SEALED ARCHIVE';
@@ -973,7 +1035,7 @@ function checkTerminalDistance() {
             interactionPrompt.textContent = 'PRESS [E] TO ENTER THE CORE CHAMBER';
             interactionPrompt.style.display = 'block';
         } else if (returnDistance < 2.5) {
-            interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE TERMINAL';
+            interactionPrompt.textContent = 'PRESS [E] TO RETURN TO THE FORGOTTEN WING';
             interactionPrompt.style.display = 'block';
         } else {
             interactionPrompt.style.display = 'none';
@@ -989,7 +1051,7 @@ function checkTerminalDistance() {
         interactionPrompt.style.display = interactionPrompt.textContent ? 'block' : 'none';
         return;
     }
-    if (currentChapterName === 'CHAPTER 3 - THE TRUTH') {
+    if (currentChapterName === CHAPTER_FOUR) {
         const nearbyClue = clueRecords.find(clue => clue.chapter === currentChapterName && !collectedClues.has(clue.id) && camera.position.distanceTo(clue.position) < 2.1);
         if (nearbyClue) {
             interactionPrompt.textContent = 'PRESS [E] TO RECOVER ' + nearbyClue.title;
@@ -1026,7 +1088,7 @@ document.addEventListener('keydown', (event) => {
         return;
     }
 
-    if (currentChapterName === 'CHAPTER 1 - THE TERMINAL') {
+    if (currentChapterName === CHAPTER_ONE) {
         const terminalDistance = camera.position.distanceTo(terminalPosition);
         const doorDistance = camera.position.distanceTo(doorPosition);
 
@@ -1041,19 +1103,24 @@ document.addEventListener('keydown', (event) => {
 
         if (doorDistance < 2.5 && doorUnlocked) {
             transitionToChapter(
-                'CHAPTER 2 - THE FORGOTTEN FACILITY',
+                CHAPTER_TWO,
                 { x: 0, y: 1.7, z: 4.5 },
                 2,
-                'OBJECTIVE: FIND THE RESEARCH ARCHIVE'
+                'OBJECTIVE: RECONSTRUCT THE FORGOTTEN WING RECORDS'
             );
         }
         return;
     }
 
-    if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY') {
+    if (currentChapterName === CHAPTER_TWO) {
+        forgottenWing.interact(camera.position);
+        return;
+    }
+
+    if (currentChapterName === CHAPTER_THREE) {
         const archiveDistance = camera.position.distanceTo(archivePosition);
         const mainframeDistance = camera.position.distanceTo(mainframePosition);
-        const returnDistance = camera.position.distanceTo(chapter2ReturnPosition);
+        const returnDistance = camera.position.distanceTo(chapter3ReturnPosition);
 
         if (archiveDistance < 2.5) {
             terminalOpen = true;
@@ -1064,7 +1131,7 @@ document.addEventListener('keydown', (event) => {
         }
 
         if (mainframeDistance < 2.5 && mainframeUnlocked) {
-            transitionToChapter('CHAPTER 3 - THE TRUTH', { x: 0, y: 1.7, z: 4.4 }, 3, 'OBJECTIVE: CONFRONT THE MEMORY CORE');
+            transitionToChapter(CHAPTER_FOUR, { x: 0, y: 1.7, z: 4.4 }, 4, 'OBJECTIVE: CONFRONT THE MEMORY CORE');
             return;
         }
         if (mainframeDistance < 2.5 && !mainframeUnlocked) {
@@ -1078,21 +1145,17 @@ document.addEventListener('keydown', (event) => {
 
         if (returnDistance < 2.5) {
             transitionToChapter(
-                'CHAPTER 1 - THE TERMINAL',
-                { x: 0, y: 1.7, z: -4.5 },
-                1,
-                mainframeUnlocked
-                    ? 'CHAPTER 2 COMPLETE: CORE CHAMBER UNLOCKED'
-                    : archiveRecovered
-                        ? 'OBJECTIVE: SUBJECT 404 INITIATED THE MEMORY TRANSFER'
-                        : 'OBJECTIVE: EXPLORE THE ROOM'
+                CHAPTER_TWO,
+                { x: 0, y: 1.7, z: -55.1 },
+                2,
+                'OBJECTIVE: RETURN TO THE FORGOTTEN WING'
             );
         }
     }
-    if (currentChapterName === 'CHAPTER 2 - THE FORGOTTEN FACILITY' && mainframeUnlocked &&
+    if (currentChapterName === CHAPTER_THREE && mainframeUnlocked &&
         collectedClues.has('c1_voice') && collectedClues.has('c2_trial') &&
         camera.position.distanceTo(new THREE.Vector3(0,1.7,-4.7)) < 2.4) {
-        transitionToChapter('SECRET ARCHIVE - SUBJECT 405',{x:0,y:1.7,z:4.3},2,'SECRET OBJECTIVE: RECOVER THE SUBJECT 405 FILE');
+        transitionToChapter(SECRET_ARCHIVE,{x:0,y:1.7,z:4.3},3,'SECRET OBJECTIVE: RECOVER THE SUBJECT 405 FILE');
         return;
     }
     if (currentChapterName === 'SECRET ARCHIVE - SUBJECT 405') {
@@ -1100,17 +1163,17 @@ document.addEventListener('keydown', (event) => {
             terminalOpen=true; secretInterface.style.display='flex'; controls.unlock(); return;
         }
         if(camera.position.distanceTo(new THREE.Vector3(0,1.7,4.4))<2.5) {
-            transitionToChapter('CHAPTER 2 - THE FORGOTTEN FACILITY',{x:0,y:1.7,z:-4.2},2,'OBJECTIVE: ENTER THE MEMORY CORE');
+            transitionToChapter(CHAPTER_THREE,{x:0,y:1.7,z:-4.2},3,'OBJECTIVE: ENTER THE MEMORY CORE');
             return;
         }
     }
-    if (currentChapterName === 'CHAPTER 3 - THE TRUTH') {
+    if (currentChapterName === CHAPTER_FOUR) {
         const returnDistance = camera.position.distanceTo(new THREE.Vector3(0, 1.7, 4.8));
         if (returnDistance < 2.5) {
             transitionToChapter(
-                'CHAPTER 2 - THE FORGOTTEN FACILITY',
+                CHAPTER_THREE,
                 { x: 0, y: 1.7, z: -4.2 },
-                2,
+                3,
                 'OBJECTIVE: COMPLETE ANY MISSING ARCHIVE EVIDENCE'
             );
             return;
@@ -1256,7 +1319,7 @@ mainframeForm.addEventListener('submit', (event) => {
         mainframeCode.disabled = true;
         mainframeForm.querySelector('button').disabled = true;
         document.querySelector('.objective').textContent =
-            'CHAPTER 2 COMPLETE: CORE CHAMBER UNLOCKED';
+            'CHAPTER 3 CLEARANCE ACCEPTED // CORE ACCESS RESTORED';
     } else {
         mainframeFeedback.textContent = 'ACCESS DENIED // CHECKSUM INVALID';
         mainframeFeedback.className = 'terminal-warning';
@@ -1292,14 +1355,14 @@ function beginEnding(endingKey) {
         return;
     }
     if (!collectedClues.has('c4_subject405')) {
-        // Return to the familiar Chapter 2 hub first. The player can then
+        // Return to the Chapter 3 facility first. The player can then
         // enter the sealed archive through its normal doorway and retain control.
         truthInterface.style.display = 'none';
         terminalOpen = false;
         transitionToChapter(
-            'CHAPTER 2 - THE FORGOTTEN FACILITY',
+            CHAPTER_THREE,
             { x: 0, y: 1.7, z: -4.2 },
-            2,
+            3,
             'MANDATORY EVIDENCE: ENTER THE SEALED ARCHIVE, RECOVER THE NOTE, THEN DECRYPT 405'
         );
         startScreen.style.display = 'none';
@@ -1317,14 +1380,14 @@ function beginEnding(endingKey) {
     }
     if (!secretFileDecrypted) {
         // Never teleport directly into a modal/console area from the ending
-        // click. Return to the Chapter 2 hub and let the player enter the
+        // click. Return to the Chapter 3 facility and let the player enter the
         // archive through its normal, controllable doorway.
         truthInterface.style.display = 'none';
         terminalOpen = false;
         const returned = transitionToChapter(
-            'CHAPTER 2 - THE FORGOTTEN FACILITY',
+            CHAPTER_THREE,
             { x: 0, y: 1.7, z: -4.2 },
-            2,
+            3,
             'MANDATORY EVIDENCE: ENTER THE SEALED ARCHIVE AND DECRYPT THE SUBJECT 405 RECORD'
         );
         if (returned) {
@@ -1392,7 +1455,7 @@ function beginEnding(endingKey) {
         const elapsed = Date.now() - gameStartedAt;
         document.getElementById('stat-ending').textContent = ending.title.replace(/^ENDING 0[1-3] \/\/ /, '');
         document.getElementById('stat-time').textContent = formatPlayTime(elapsed);
-        document.getElementById('stat-chapters').textContent = '3 / 3';
+        document.getElementById('stat-chapters').textContent = '4 / 4';
         document.getElementById('ending-interface').style.display = 'none';
         document.getElementById('credits-interface').style.display = 'flex';
     }, 11000);
@@ -1407,7 +1470,7 @@ document.getElementById('skip-credits').addEventListener('click', () => {
     const endingName = document.getElementById('ending-title').textContent;
     document.getElementById('stat-ending').textContent = endingName.replace(/^ENDING 0[1-3] \/\/ /, '');
     document.getElementById('stat-time').textContent = formatPlayTime(Date.now() - gameStartedAt);
-    document.getElementById('stat-chapters').textContent = '3 / 3';
+    document.getElementById('stat-chapters').textContent = '4 / 4';
     document.getElementById('ending-interface').style.display = 'none';
     document.getElementById('credits-interface').style.display = 'flex';
 });
@@ -1447,7 +1510,7 @@ function createDustField(group, count=70) {
     const points=new THREE.Points(geometry,new THREE.PointsMaterial({color:0x9bb6c8,size:.025,transparent:true,opacity:.32,depthWrite:false}));
     group.add(points); livingDust.push({points,phases});
 }
-[chapterGroup,chapter2Group,chapter3Group,secretArchiveGroup].forEach(group=>createDustField(group));
+[chapterGroup,forgottenWingGroup,chapter2Group,chapter3Group,secretArchiveGroup].forEach(group=>createDustField(group));
 const horrorOverlay=document.createElement('div');
 horrorOverlay.id='facility-alert';
 horrorOverlay.innerHTML='<span>MNEMOSYNE // INTERNAL NOTICE</span><strong></strong>';
@@ -1471,17 +1534,18 @@ function playDistantSignal() {
 }
 function triggerFacilityEvent() {
     const eventSets = {
-        'CHAPTER 1 - THE TERMINAL': ['MOTION DETECTED BEHIND THE TERMINAL.', 'CAMERA 01 // SUBJECT MOVEMENT CONFIRMED.', 'WELCOME BACK, SUBJECT 404. WE KEPT YOUR ROOM.', 'UNREGISTERED FOOTSTEPS DETECTED.'],
-        'CHAPTER 2 - THE FORGOTTEN FACILITY': ['ARCHIVE DOOR OPENED // NO ENTRY LOGGED.', 'CAMERA 07 // TRACKING LOST.', 'STAFF CLEARANCE REVOKED 17 YEARS AGO.', 'AUDIO TRACE FOUND // SOURCE: LOWER LAB.'],
-        'CHAPTER 3 - THE TRUTH': ['CORE TELEMETRY MATCHES YOUR HEARTBEAT.', 'MEMORY SIGNATURE RECOGNISED // SUBJECT 404.', 'THE ORIGINAL IS STILL INSIDE.', 'CONTINUITY SYSTEM: AWAITING YOUR DECISION.'],
+        [CHAPTER_ONE]: ['MOTION DETECTED BEHIND THE TERMINAL.', 'CAMERA 01 // SUBJECT MOVEMENT CONFIRMED.', 'WELCOME BACK, SUBJECT 404. WE KEPT YOUR ROOM.', 'UNREGISTERED FOOTSTEPS DETECTED.'],
+        [CHAPTER_TWO]: ['PATIENT ROOM // MOVEMENT DETECTED BEHIND THE DOOR.', 'CAMERA 07 // TRACKING LOST.', 'STAFF CLEARANCE REVOKED 17 YEARS AGO.', 'AUDIO TRACE FOUND // SOURCE: LOWER LAB.'],
+        [CHAPTER_THREE]: ['ARCHIVE DOOR OPENED // NO ENTRY LOGGED.', 'CAMERA 07 // TRACKING LOST.', 'STAFF CLEARANCE REVOKED 17 YEARS AGO.', 'AUDIO TRACE FOUND // SOURCE: LOWER LAB.'],
+        [CHAPTER_FOUR]: ['CORE TELEMETRY MATCHES YOUR HEARTBEAT.', 'MEMORY SIGNATURE RECOGNISED // SUBJECT 404.', 'THE ORIGINAL IS STILL INSIDE.', 'CONTINUITY SYSTEM: AWAITING YOUR DECISION.'],
         'SECRET ARCHIVE - SUBJECT 405': ['SECONDARY SUBJECT SIGNAL DETECTED.', 'THIS ROOM WAS BUILT FOR YOU TO FIND.', 'SUBJECT 405 // CONTINGENCY RECORD ACTIVE.', 'SURVEILLANCE FEED: DO NOT TRUST THE IMAGE.']
     };
     const events = eventSets[currentChapterName] || ['CONTAINMENT STATUS: REVIEWING.'];
     showFacilityAlert(events[Math.floor(Math.random()*events.length)]);
     playDistantSignal();
-    const activeLights=currentChapterName==='CHAPTER 1 - THE TERMINAL'?[mainLight,secondaryLight]
-        :currentChapterName==='CHAPTER 2 - THE FORGOTTEN FACILITY'?[chapter2MainLight,chapter2SecondaryLight]
-        :currentChapterName==='CHAPTER 3 - THE TRUTH'?[coreLight]:[secretLamp];
+    const activeLights=currentChapterName===CHAPTER_ONE?[mainLight,secondaryLight]
+        :currentChapterName===CHAPTER_THREE?[chapter2MainLight,chapter2SecondaryLight]
+        :currentChapterName===CHAPTER_FOUR?[coreLight]:[secretLamp];
     activeLights.forEach(light=>{
         const original=light.intensity; light.intensity=.15;
         window.setTimeout(()=>{light.intensity=original*.35;},110);
@@ -1501,6 +1565,7 @@ function animate() {
     const delta = Math.min(clock.getDelta(), 0.05);
 
     updateMovement(delta);
+    forgottenWing.update(delta, camera.position);
     livingDust.forEach(({points,phases})=>{
         const attr=points.geometry.attributes.position;
         for(let i=0;i<phases.length;i++){

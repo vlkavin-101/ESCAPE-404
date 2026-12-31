@@ -8,7 +8,7 @@
     <title>ESCAPE 404 | Level 01</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/game.css', v='20261230-fix3') }}">
+          href="{{ url_for('static', filename='css/game.css', v='20261231-wing1') }}">
 
     <script type="importmap">
     {
@@ -20,7 +20,7 @@
     </script>
 
     <script type="module"
-            src="{{ url_for('static', filename='js/game.js', v='20261230-fix4') }}">
+            src="{{ url_for('static', filename='js/game.js', v='20261231-wing1') }}">
     </script>
 
 </head>
@@ -95,7 +95,119 @@
 
 </div>
 
-        <!-- CHAPTER 2 RESEARCH ARCHIVE -->
+<div id="wing-evidence-interface" class="wing-modal" style="display:none;">
+    <section class="wing-window">
+        <header class="wing-header">THE FORGOTTEN WING // RECOVERED EVIDENCE
+            <button type="button" data-wing-close>CLOSE</button>
+        </header>
+        <div class="wing-content">
+            <p class="wing-kicker">PATIENT RECORD // SECURITY ARCHIVE</p>
+            <h2 id="wing-evidence-title">EVIDENCE</h2>
+            <p id="wing-evidence-copy"></p>
+        </div>
+    </section>
+</div>
+
+<div id="wing-records-interface" class="wing-modal" style="display:none;">
+    <section class="wing-window">
+        <header class="wing-header">RECEPTION // PATIENT RECORD RECONSTRUCTION
+            <button type="button" data-wing-close>CLOSE</button>
+        </header>
+        <div class="wing-content">
+            <p class="wing-kicker">RECOVER ALL FOUR RECORD FRAGMENTS. MATCH EACH SUBJECT WITH THE DOCUMENTED OUTCOME.</p>
+            <form id="wing-records-form" class="wing-form">
+                <label for="patient-record-401">SUBJECT 401</label>
+                <select id="patient-record-401" data-subject="401"><option value="">SELECT OUTCOME</option><option value="failed-transfer">FAILED MEMORY TRANSFER</option><option value="rejected-reconstruction">REJECTED IDENTITY RECONSTRUCTION</option><option value="memory-fragmentation">MEMORY FRAGMENTATION</option><option value="successful-transfer">SUCCESSFUL MEMORY TRANSFER</option></select>
+                <label for="patient-record-402">SUBJECT 402</label>
+                <select id="patient-record-402" data-subject="402"><option value="">SELECT OUTCOME</option><option value="failed-transfer">FAILED MEMORY TRANSFER</option><option value="rejected-reconstruction">REJECTED IDENTITY RECONSTRUCTION</option><option value="memory-fragmentation">MEMORY FRAGMENTATION</option><option value="successful-transfer">SUCCESSFUL MEMORY TRANSFER</option></select>
+                <label for="patient-record-403">SUBJECT 403</label>
+                <select id="patient-record-403" data-subject="403"><option value="">SELECT OUTCOME</option><option value="failed-transfer">FAILED MEMORY TRANSFER</option><option value="rejected-reconstruction">REJECTED IDENTITY RECONSTRUCTION</option><option value="memory-fragmentation">MEMORY FRAGMENTATION</option><option value="successful-transfer">SUCCESSFUL MEMORY TRANSFER</option></select>
+                <label for="patient-record-404">SUBJECT 404</label>
+                <select id="patient-record-404" data-subject="404"><option value="">SELECT OUTCOME</option><option value="failed-transfer">FAILED MEMORY TRANSFER</option><option value="rejected-reconstruction">REJECTED IDENTITY RECONSTRUCTION</option><option value="memory-fragmentation">MEMORY FRAGMENTATION</option><option value="successful-transfer">SUCCESSFUL MEMORY TRANSFER</option></select>
+                <button type="submit">RECONSTRUCT RECORDS</button>
+                <p id="wing-records-feedback" aria-live="polite">STATUS: FOUR RECORD FRAGMENTS REQUIRED</p>
+            </form>
+        </div>
+    </section>
+</div>
+
+<div id="wing-observation-interface" class="wing-modal" style="display:none;">
+    <section class="wing-window">
+        <header class="wing-header">OBSERVATION ROOM // RECORDING COMPARISON
+            <button type="button" data-wing-close>CLOSE</button>
+        </header>
+        <div class="wing-content">
+            <p class="wing-kicker">PLAY ALL FOUR RECORDINGS. CROSS-REFERENCE THE TIMES AND SUBJECT RECORDS. ONE SLOT WAS ALTERED.</p>
+            <div class="wing-recording-list">
+                <button type="button" data-wing-play="record-01">PLAY SLOT 01 // SUBJECT 401</button>
+                <button type="button" data-wing-play="record-02">PLAY SLOT 02 // SUBJECT 402</button>
+                <button type="button" data-wing-play="record-03">PLAY SLOT 03 // SECURITY REVIEW</button>
+                <button type="button" data-wing-play="record-04">PLAY SLOT 04 // SUBJECT 404</button>
+            </div>
+            <pre id="wing-recording-playback" aria-live="polite">RECOVER RECORDING SLOTS FROM THE CONSOLES.</pre>
+            <form id="wing-observation-form" class="wing-form">
+                <label for="wing-recording-choice">WHICH RECORDING WAS MANIPULATED?</label>
+                <select id="wing-recording-choice"><option value="">SELECT SLOT</option><option value="record-01">SLOT 01</option><option value="record-02">SLOT 02</option><option value="record-03">SLOT 03</option><option value="record-04">SLOT 04</option></select>
+                <button type="submit">VERIFY AUTHENTIC RECORD</button>
+                <p id="wing-observation-feedback" aria-live="polite">STATUS: FOUR RECORDINGS REQUIRED</p>
+            </form>
+        </div>
+    </section>
+</div>
+
+<div id="wing-memory-interface" class="wing-modal" style="display:none;">
+    <section class="wing-window">
+        <header class="wing-header">EXPERIMENT LAB // MEMORY SYNCHRONIZATION
+            <button type="button" data-wing-close>CLOSE</button>
+        </header>
+        <div class="wing-content">
+            <p class="wing-kicker">RECOVER ALL FRAGMENTS. ARRANGE THEM IN CHRONOLOGICAL ORDER.</p>
+            <form id="wing-memory-form" class="wing-form">
+                <label for="memory-order-1">FIRST EVENT</label>
+                <select id="memory-order-1"><option value="">SELECT FRAGMENT</option><option value="memory-01">REQUEST</option><option value="memory-02">DENIAL</option><option value="memory-03">MANUAL ACCESS</option><option value="memory-04">TRANSFER</option></select>
+                <label for="memory-order-2">SECOND EVENT</label>
+                <select id="memory-order-2"><option value="">SELECT FRAGMENT</option><option value="memory-01">REQUEST</option><option value="memory-02">DENIAL</option><option value="memory-03">MANUAL ACCESS</option><option value="memory-04">TRANSFER</option></select>
+                <label for="memory-order-3">THIRD EVENT</label>
+                <select id="memory-order-3"><option value="">SELECT FRAGMENT</option><option value="memory-01">REQUEST</option><option value="memory-02">DENIAL</option><option value="memory-03">MANUAL ACCESS</option><option value="memory-04">TRANSFER</option></select>
+                <label for="memory-order-4">FOURTH EVENT</label>
+                <select id="memory-order-4"><option value="">SELECT FRAGMENT</option><option value="memory-01">REQUEST</option><option value="memory-02">DENIAL</option><option value="memory-03">MANUAL ACCESS</option><option value="memory-04">TRANSFER</option></select>
+                <button type="submit">SYNCHRONIZE MEMORY</button>
+                <p id="wing-memory-feedback" aria-live="polite">STATUS: FOUR FRAGMENTS REQUIRED</p>
+            </form>
+            <p id="wing-memory-revelation" class="wing-revelation" style="display:none;">SUBJECT 404 REQUESTED MEMORY DELETION.<br>THE REQUEST WAS DENIED.<br>SUBJECT 404 INITIATED THE TRANSFER MANUALLY.</p>
+        </div>
+    </section>
+</div>
+
+<div id="wing-authorization-interface" class="wing-modal" style="display:none;">
+    <section class="wing-window">
+        <header class="wing-header">RECORDS ARCHIVE // FINAL EXIT AUTHORIZATION
+            <button type="button" data-wing-close>CLOSE</button>
+        </header>
+        <div class="wing-content">
+            <p class="wing-kicker">LOAD THE VERIFIED RESULTS FROM EACH PREVIOUS PUZZLE. THE EXIT CANNOT BE AUTHORIZED BY A CODE ALONE.</p>
+            <form id="wing-authorization-form" class="wing-form">
+                <label class="wing-check"><input id="auth-records" type="checkbox" value="records"> PATIENT RECORDS RECONSTRUCTED</label>
+                <label class="wing-check"><input id="auth-recording" type="checkbox" value="recording"> AUTHENTIC RECORDING IDENTIFIED</label>
+                <label class="wing-check"><input id="auth-memory" type="checkbox" value="memory"> MEMORY SEQUENCE SYNCHRONIZED</label>
+                <button type="submit">AUTHORIZE EXIT</button>
+                <p id="wing-authorization-feedback" aria-live="polite">STATUS: ALL THREE VERIFIED STAGES REQUIRED</p>
+            </form>
+        </div>
+    </section>
+</div>
+
+<div id="wing-final-interface" class="wing-modal" style="display:none;">
+    <section class="wing-window wing-final-window">
+        <header class="wing-header">MEMORY RESTORATION // SUBJECT 404</header>
+        <div class="wing-content">
+            <pre id="wing-final-text">MEMORY RESTORATION COMPLETE.</pre>
+            <button id="wing-final-proceed" type="button">PROCEED TO THE FORGOTTEN FACILITY</button>
+        </div>
+    </section>
+</div>
+
+        <!-- CHAPTER 3 RESEARCH ARCHIVE -->
         <div id="archive-interface" style="display: none;">
             <div class="archive-window">
                 <div class="archive-header">
@@ -127,7 +239,7 @@
             </div>
         </div>
 
-        <!-- CHAPTER 2 MAINFRAME ACCESS -->
+        <!-- CHAPTER 3 MAINFRAME ACCESS -->
         <div id="mainframe-interface" style="display: none;">
             <div class="archive-window">
                 <div class="archive-header">
@@ -195,7 +307,7 @@
                 <div class="credits-rule"></div>
                 <p class="credits-heading">FINAL REPORT</p>
                 <div class="credits-stats">
-                    <div><span>CHAPTERS COMPLETED</span><strong id="stat-chapters">3 / 3</strong></div>
+                    <div><span>CHAPTERS COMPLETED</span><strong id="stat-chapters">4 / 4</strong></div>
                     <div><span>ENDING DISCOVERED</span><strong id="stat-ending">—</strong></div>
                     <div><span>TIME IN FACILITY</span><strong id="stat-time">00:00</strong></div>
                 </div>
