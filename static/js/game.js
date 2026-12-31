@@ -585,11 +585,45 @@ secretConsole.position.set(0,0,-3.6);
 secretArchiveGroup.add(secretConsole);
 
 // Industrial dressing, readable environmental clues, and solid prop collision.
-const collisionObstacles = new Map([
-    [CHAPTER_ONE, [{x:-2.7,z:-1.7,hx:.65,hz:.55},{x:2.2,z:2.7,hx:.55,hz:.65}]],
-    [CHAPTER_THREE, [{x:-1.8,z:2.3,hx:.75,hz:.45},{x:2.4,z:-2.2,hx:.55,hz:.7}]],
+const COLLISION_PLAYER_RADIUS = .32;
+function boxObstacle(x, z, width, depth, rotationY = 0) {
+    const cosine = Math.abs(Math.cos(rotationY));
+    const sine = Math.abs(Math.sin(rotationY));
+    return {
+        x,
+        z,
+        hx: (cosine * width + sine * depth) / 2,
+        hz: (sine * width + cosine * depth) / 2
+    };
+}
+const INDUSTRIAL_PROP_POSITIONS = new Map([
+    [CHAPTER_ONE, [[-2.7, -1.7], [2.2, 2.7]]],
+    [CHAPTER_THREE, [[-1.8, 2.3], [2.4, -2.2]]],
     [CHAPTER_FOUR, []],
-    ['SECRET ARCHIVE - SUBJECT 405', [{x:-2.7,z:1.7,hx:.6,hz:.6},{x:2.7,z:1.7,hx:.6,hz:.6}]]
+    ['SECRET ARCHIVE - SUBJECT 405', [[-2.7, 1.7], [2.7, 1.7]]]
+]);
+function industrialPropObstacles(chapterKey) {
+    return (INDUSTRIAL_PROP_POSITIONS.get(chapterKey) || [])
+        .map(([x, z]) => boxObstacle(x, z, 1.12, 1.02));
+}
+const collisionObstacles = new Map([
+    [CHAPTER_ONE, [
+        boxObstacle(4, 0, 2.5, 1.2, -Math.PI / 2),
+        ...industrialPropObstacles(CHAPTER_ONE)
+    ]],
+    [CHAPTER_THREE, [
+        ...industrialPropObstacles(CHAPTER_THREE),
+        boxObstacle(-4.45, 0, 1.5, .85, Math.PI / 2),
+        boxObstacle(4.45, 0, 1.25, .46, -Math.PI / 2)
+    ]],
+    [CHAPTER_FOUR, [
+        ...industrialPropObstacles(CHAPTER_FOUR),
+        { x: 0, z: -3.7, hx: 1.05, hz: 1.05 }
+    ]],
+    ['SECRET ARCHIVE - SUBJECT 405', [
+        ...industrialPropObstacles('SECRET ARCHIVE - SUBJECT 405'),
+        boxObstacle(0, -3.58, 1.5, .6)
+    ]]
 ]);
 const animatedFans = [];
 const emergencyLights = [];
@@ -617,12 +651,7 @@ function addIndustrialSet(group, accent, chapterKey) {
         blade.position.y=.48; blade.rotation.z=b*Math.PI/2; fan.add(blade);
     }
     fan.position.set(4.9,3.6,4.4); group.add(fan); animatedFans.push(fan);
-    const propPositions = chapterKey === CHAPTER_ONE
-        ? [[-2.7,-1.7],[2.2,2.7]]
-        : chapterKey === CHAPTER_THREE
-            ? [[-1.8,2.3],[2.4,-2.2]]
-            : chapterKey === 'SECRET ARCHIVE - SUBJECT 405'
-                ? [[-2.7,1.7],[2.7,1.7]] : [];
+    const propPositions = INDUSTRIAL_PROP_POSITIONS.get(chapterKey) || [];
     propPositions.forEach(([x,z]) => {
         const crate = new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,1.0),
             new THREE.MeshStandardMaterial({color:0x27323d,metalness:.45,roughness:.72}));
@@ -699,8 +728,8 @@ const clock = new THREE.Clock();
 function playerCollides(x,z) {
     const list = collisionObstacles.get(currentChapterName) || [];
     return list.some(box =>
-        Math.abs(x-box.x) < box.hx + .32 &&
-        Math.abs(z-box.z) < box.hz + .32
+        Math.abs(x-box.x) < box.hx + COLLISION_PLAYER_RADIUS &&
+        Math.abs(z-box.z) < box.hz + COLLISION_PLAYER_RADIUS
     );
 }
 let footstepCooldown = 0;
@@ -751,7 +780,17 @@ function updateMovement(delta) {
 loadModel(
     chapter2Group,
     '/static/models/environment/chapter2/laboratory.glb',
-    { x: 0, y: 0, z: 0 }
+    { x: 0, y: 0, z: 0 },
+    bounds => {
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        collisionObstacles.get(CHAPTER_THREE).push({
+            x: center.x,
+            z: center.z,
+            hx: size.x / 2,
+            hz: size.z / 2
+        });
+    }
 );
 
 // Chapter 3 research archive interactables

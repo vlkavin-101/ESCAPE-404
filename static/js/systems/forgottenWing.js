@@ -20,15 +20,15 @@ const PATIENT_DOCUMENTS = [
 
 const RECORDINGS = [
     { id: 'record-01', position: [-3.6, 0, -23], title: 'SLOT 01 // SUBJECT 401', time: '22:14:08', transcript: 'Transfer failed. No stable memory pattern was recovered.' },
-    { id: 'record-02', position: [3.6, 0, -23], title: 'SLOT 02 // SUBJECT 402', time: '22:19:41', transcript: 'Identity reconstruction rejected by Subject 402. Playback ends.' },
-    { id: 'record-03', position: [-3.6, 0, -27], title: 'SLOT 03 // SECURITY REVIEW', time: '22:31:02', transcript: 'Subject 404 has not entered the transfer chamber. No transfer has been initiated.' },
+    { id: 'record-02', markerType: 'evidence-box', position: [3.6, 0, -23], title: 'SLOT 02 // SUBJECT 402', time: '22:19:41', transcript: 'Identity reconstruction rejected by Subject 402. Playback ends.' },
+    { id: 'record-03', markerType: 'evidence-box', position: [-3.6, 0, -27], title: 'SLOT 03 // SECURITY REVIEW', time: '22:31:02', transcript: 'Subject 404 has not entered the transfer chamber. No transfer has been initiated.' },
     { id: 'record-04', position: [3.6, 0, -27], title: 'SLOT 04 // SUBJECT 404', time: '22:32:17', transcript: 'Subject 404 continuity signal is stable. Transfer complete.' }
 ];
 
 const MEMORY_FRAGMENTS = [
     { id: 'memory-01', position: [-4.2, 0, -34], title: 'FRAGMENT A // REQUEST', text: 'A request for memory deletion was filed under Subject 404.' },
-    { id: 'memory-02', position: [4.2, 0, -35], title: 'FRAGMENT B // DENIAL', text: 'The request was denied. The review record contains no explanation.' },
-    { id: 'memory-03', position: [-4.2, 0, -39], title: 'FRAGMENT C // MANUAL ACCESS', text: 'A manual control was activated after the denial was recorded.' },
+    { id: 'memory-02', markerLabel: 'SUBJECT 402', position: [4.2, 0, -35], title: 'FRAGMENT B // DENIAL', text: 'The request was denied. The review record contains no explanation.' },
+    { id: 'memory-03', markerLabel: 'SUBJECT 403', position: [-4.2, 0, -39], title: 'FRAGMENT C // MANUAL ACCESS', text: 'A manual control was activated after the denial was recorded.' },
     { id: 'memory-04', position: [4.2, 0, -41], title: 'FRAGMENT D // TRANSFER', text: 'The transfer began under Subject 404 credentials.' }
 ];
 
@@ -41,19 +41,126 @@ const DOOR_DEFINITIONS = [
     { id: 'exit', z: -56, allows: state => state.completed }
 ];
 
+const CONSOLE_INTERACTIONS = [
+    {
+        id: 'records',
+        position: [0, -2.2],
+        modal: '#wing-records-interface',
+        prompt: state => state.patientRecordsComplete
+            ? 'PATIENT RECORDS // COMPLETED'
+            : 'PRESS [E] TO RECONSTRUCT PATIENT RECORDS'
+    },
+    {
+        id: 'observation',
+        position: [0, -25],
+        modal: '#wing-observation-interface',
+        markerLabel: 'OBSERVATION CONSOLE',
+        prompt: state => state.authenticRecordingIdentified
+            ? 'OBSERVATION RECORDING // VERIFIED'
+            : 'PRESS [E] TO COMPARE RECORDINGS'
+    },
+    {
+        id: 'memory',
+        position: [0, -38],
+        modal: '#wing-memory-interface',
+        markerLabel: 'MEMORY SEQUENCE CONSOLE',
+        prompt: state => state.memorySequenceCompleted
+            ? 'MEMORY SEQUENCE // RESTORED'
+            : 'PRESS [E] TO SYNCHRONIZE MEMORIES'
+    },
+    {
+        id: 'authorization',
+        position: [0, -50],
+        modal: '#wing-authorization-interface',
+        markerLabel: 'FINAL AUTHORIZATION CONSOLE',
+        prompt: state => state.completed
+            ? 'FINAL AUTHORIZATION // COMPLETE'
+            : 'PRESS [E] FOR FINAL EXIT AUTHORIZATION'
+    }
+];
+
+const DIVIDER_Z_POSITIONS = [-8, -20, -32, -44, -56];
+const DESKS = [
+    { x: 0, z: -1.5, rotation: 0, screen: true },
+    { x: -4.7, z: -12, rotation: Math.PI / 2, screen: false },
+    { x: 4.7, z: -16, rotation: Math.PI / 2, screen: false },
+    { x: -4.6, z: -24, rotation: Math.PI / 2, screen: true, recordingId: 'record-01' },
+    { x: 4.6, z: -28, rotation: Math.PI / 2, screen: true, recordingId: 'record-04' },
+    { x: -4.65, z: -36, rotation: Math.PI / 2, screen: true },
+    { x: 4.65, z: -40, rotation: Math.PI / 2, screen: true },
+    { x: -4.6, z: -49, rotation: Math.PI / 2, screen: false },
+    { x: 4.6, z: -53, rotation: Math.PI / 2, screen: false }
+];
+const PATIENT_BEDS = Array.from({ length: 4 }, (_, room) => {
+    const z = -10.5 - room * 2.1;
+    return { x: room % 2 ? 4.6 : -4.6, bedZ: z - .7 };
+});
+const TRANSFER_MACHINES = [-3.2, 3.2];
+const PLAYER_COLLISION_RADIUS = .32;
+const EVIDENCE_BOX_SIZE = { width: .62, height: .6, depth: .5 };
+const EVIDENCE_TABLE_SIZE = { width: 1.05, depth: .85 };
+const CONSOLE_TABLE_SIZE = { width: 1.5, depth: 1.1 };
+const TABLETOP_HEIGHT = .12;
+const TABLETOP_CENTER_Y = .68;
+const TABLE_LEG_HEIGHT = .62;
+const EVIDENCE_BOX_CENTER_Y = TABLETOP_CENTER_Y + TABLETOP_HEIGHT / 2 + EVIDENCE_BOX_SIZE.height / 2;
+const EVIDENCE_LABEL_Y = EVIDENCE_BOX_CENTER_Y + EVIDENCE_BOX_SIZE.height / 2 + .2;
+
+function boxObstacle(x, z, width, depth, rotationY = 0) {
+    const cosine = Math.abs(Math.cos(rotationY));
+    const sine = Math.abs(Math.sin(rotationY));
+    return {
+        x,
+        z,
+        hx: (cosine * width + sine * depth) / 2,
+        hz: (sine * width + cosine * depth) / 2
+    };
+}
+
+function evidenceTableStation(position) {
+    return {
+        x: position[0],
+        z: position[2],
+        ...EVIDENCE_TABLE_SIZE
+    };
+}
+
+function consoleTableStation(position) {
+    return {
+        x: position[0],
+        z: position[1],
+        ...CONSOLE_TABLE_SIZE
+    };
+}
+
+const TABLE_STATIONS = [
+    ...PATIENT_DOCUMENTS.map(record => evidenceTableStation(record.position)),
+    ...RECORDINGS
+        .filter(record => record.markerType === 'evidence-box')
+        .map(record => evidenceTableStation(record.position)),
+    ...MEMORY_FRAGMENTS
+        .filter(fragment => fragment.markerLabel)
+        .map(fragment => evidenceTableStation(fragment.position)),
+    ...CONSOLE_INTERACTIONS
+        .filter(consoleRecord => consoleRecord.markerLabel)
+        .map(consoleRecord => consoleTableStation(consoleRecord.position))
+];
+
 const STATIC_OBSTACLES = [
-    { x: -5.05, z: 1.6, hx: .65, hz: .65 },
-    { x: 5.05, z: 1.1, hx: .65, hz: .65 },
-    { x: -5.05, z: -3.4, hx: .65, hz: .65 },
-    { x: 5.05, z: -5.7, hx: .65, hz: .65 },
-    { x: -5.05, z: -13.1, hx: .65, hz: .75 },
-    { x: 5.05, z: -15.1, hx: .65, hz: .75 },
-    { x: -5.05, z: -24, hx: .65, hz: .65 },
-    { x: 5.05, z: -26, hx: .65, hz: .65 },
-    { x: -5.05, z: -36, hx: .65, hz: .75 },
-    { x: 5.05, z: -40, hx: .65, hz: .75 },
-    { x: -5.05, z: -50, hx: .65, hz: .75 },
-    { x: 5.05, z: -52, hx: .65, hz: .75 }
+    ...DIVIDER_Z_POSITIONS.flatMap(z => [
+        boxObstacle(-3.75, z, 4.5, .35),
+        boxObstacle(3.75, z, 4.5, .35)
+    ]),
+    ...TABLE_STATIONS.map(({ x, z, width, depth }) =>
+        boxObstacle(x, z, width, depth)
+    ),
+    ...DESKS.map(({ x, z, rotation }) => boxObstacle(x, z, 1.8, .95, rotation)),
+    ...PATIENT_BEDS.map(({ x, bedZ }) =>
+        boxObstacle(x, bedZ + .075, 1.5, 2.95)
+    ),
+    ...TRANSFER_MACHINES.map(x =>
+        boxObstacle(x, -37.5, 1.55, 1.7, x < 0 ? -.15 : .15)
+    )
 ];
 
 function makeDefaultState() {
@@ -123,6 +230,32 @@ function addBox(parent, geometry, material, x, y, z, options = {}) {
     return mesh;
 }
 
+function addTable(parent, x, z, tabletopMaterial, legMaterial, size) {
+    addBox(
+        parent,
+        new THREE.BoxGeometry(size.width, TABLETOP_HEIGHT, size.depth),
+        tabletopMaterial,
+        x,
+        TABLETOP_CENTER_Y,
+        z
+    );
+
+    const legX = (size.width - .12) / 2;
+    const legZ = (size.depth - .12) / 2;
+    for (const offsetX of [-legX, legX]) {
+        for (const offsetZ of [-legZ, legZ]) {
+            addBox(
+                parent,
+                new THREE.BoxGeometry(.12, TABLE_LEG_HEIGHT, .12),
+                legMaterial,
+                x + offsetX,
+                TABLE_LEG_HEIGHT / 2,
+                z + offsetZ
+            );
+        }
+    }
+}
+
 function buildEnvironment(parent) {
     const wallMaterial = new THREE.MeshStandardMaterial({
         color: 0x171b22, metalness: .42, roughness: .72
@@ -144,6 +277,9 @@ function buildEnvironment(parent) {
     const trimMaterial = new THREE.MeshStandardMaterial({
         color: 0x46525b, metalness: .8, roughness: .34
     });
+    const tabletopMaterial = new THREE.MeshStandardMaterial({
+        color: 0x252f38, metalness: .72, roughness: .42
+    });
     const lights = [];
 
     const floor = addBox(parent, new THREE.BoxGeometry(12, .24, 70), floorMaterial, 0, -.12, -28);
@@ -154,8 +290,7 @@ function buildEnvironment(parent) {
     addBox(parent, new THREE.BoxGeometry(12, 5, .4), wallMaterial, 0, 2.5, 7);
     addBox(parent, new THREE.BoxGeometry(12, 5, .4), wallMaterial, 0, 2.5, -63);
 
-    const dividers = [-8, -20, -32, -44, -56];
-    dividers.forEach(z => {
+    DIVIDER_Z_POSITIONS.forEach(z => {
         addBox(parent, new THREE.BoxGeometry(4.5, 5, .35), wallMaterial, -3.75, 2.5, z);
         addBox(parent, new THREE.BoxGeometry(4.5, 5, .35), wallMaterial, 3.75, 2.5, z);
         addBox(parent, new THREE.BoxGeometry(3, .7, .35), wallMaterial, 0, 4.65, z);
@@ -185,29 +320,97 @@ function buildEnvironment(parent) {
     });
     parent.add(new THREE.AmbientLight(0x7c8794, .18));
 
-    const desks = [
-        [0, -1.5, 0], [-4.7, -12, Math.PI / 2], [4.7, -16, Math.PI / 2],
-        [-4.6, -24, Math.PI / 2], [4.6, -28, Math.PI / 2],
-        [-4.65, -36, Math.PI / 2], [4.65, -40, Math.PI / 2],
-        [-4.6, -49, Math.PI / 2], [4.6, -53, Math.PI / 2]
-    ];
-    desks.forEach(([x, z, rotation]) => {
+    DESKS.forEach(({ x, z, rotation, screen, recordingId }) => {
         addBox(parent, new THREE.BoxGeometry(1.8, .15, .95), trimMaterial, x, .95, z, { rotationY: rotation });
         addBox(parent, new THREE.BoxGeometry(.2, .9, .2), wallMaterial, x, .48, z, { rotationY: rotation });
-        const screen = addBox(parent, new THREE.BoxGeometry(1.1, .7, .12), blueMaterial, x, 1.45, z - .25, { rotationY: rotation });
-        screen.userData.isScreen = true;
+        if (screen) {
+            const monitor = addBox(parent, new THREE.BoxGeometry(1.1, .7, .12), blueMaterial, x, 1.45, z - .25, { rotationY: rotation });
+            monitor.userData.isScreen = true;
+        }
+        if (recordingId) {
+            const recording = RECORDINGS.find(item => item.id === recordingId);
+            const label = makeSign(recording.title, '#65baff');
+            label.scale.set(.25, .25, 1);
+            label.position.set(x, 1.92, z - .25);
+            label.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+            parent.add(label);
+        }
     });
 
-    for (let room = 0; room < 4; room++) {
+    PATIENT_BEDS.forEach(({ x, bedZ }, room) => {
         const z = -10.5 - room * 2.1;
         addBox(parent, new THREE.BoxGeometry(.12, 2.1, 1.4), trimMaterial, -5.72, 1.8, z);
         addBox(parent, new THREE.BoxGeometry(.08, 1.55, 1.05), glassMaterial, -5.64, 1.85, z);
         addBox(parent, new THREE.BoxGeometry(.12, 2.1, 1.4), trimMaterial, 5.72, 1.8, z - 1);
         addBox(parent, new THREE.BoxGeometry(.08, 1.55, 1.05), glassMaterial, 5.64, 1.85, z - 1);
-        const bed = addBox(parent, new THREE.BoxGeometry(1.5, .22, 2.8), trimMaterial, room % 2 ? 4.6 : -4.6, .65, z - .7);
+        const bed = addBox(parent, new THREE.BoxGeometry(1.5, .22, 2.8), trimMaterial, x, .65, bedZ);
         bed.material = new THREE.MeshStandardMaterial({ color: 0x303a42, metalness: .35, roughness: .8 });
-        addBox(parent, new THREE.BoxGeometry(1.25, .16, .6), wallMaterial, room % 2 ? 4.6 : -4.6, .84, z + .55);
-    }
+        addBox(parent, new THREE.BoxGeometry(1.25, .16, .6), wallMaterial, x, .84, z + .55);
+    });
+
+    PATIENT_DOCUMENTS.forEach(record => {
+        const [x, , z] = record.position;
+        addTable(parent, x, z, tabletopMaterial, trimMaterial, EVIDENCE_TABLE_SIZE);
+        addBox(
+            parent,
+            new THREE.BoxGeometry(EVIDENCE_BOX_SIZE.width, EVIDENCE_BOX_SIZE.height, EVIDENCE_BOX_SIZE.depth),
+            blueMaterial,
+            x,
+            EVIDENCE_BOX_CENTER_Y,
+            z
+        );
+        const label = makeSign('SUBJECT ' + record.id, '#65baff');
+        label.scale.set(.2, .2, 1);
+        label.position.set(x, EVIDENCE_LABEL_Y, z);
+        label.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+        parent.add(label);
+    });
+
+    RECORDINGS.filter(record => record.markerType === 'evidence-box').forEach(record => {
+        const [x, , z] = record.position;
+        addTable(parent, x, z, tabletopMaterial, trimMaterial, EVIDENCE_TABLE_SIZE);
+        addBox(
+            parent,
+            new THREE.BoxGeometry(EVIDENCE_BOX_SIZE.width, EVIDENCE_BOX_SIZE.height, EVIDENCE_BOX_SIZE.depth),
+            blueMaterial,
+            x,
+            EVIDENCE_BOX_CENTER_Y,
+            z
+        );
+        const label = makeSign(record.title, '#65baff');
+        label.scale.set(.25, .25, 1);
+        label.position.set(x, EVIDENCE_LABEL_Y, z);
+        label.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+        parent.add(label);
+    });
+
+    MEMORY_FRAGMENTS.filter(fragment => fragment.markerLabel).forEach(fragment => {
+        const [x, , z] = fragment.position;
+        addTable(parent, x, z, tabletopMaterial, trimMaterial, EVIDENCE_TABLE_SIZE);
+        addBox(
+            parent,
+            new THREE.BoxGeometry(EVIDENCE_BOX_SIZE.width, EVIDENCE_BOX_SIZE.height, EVIDENCE_BOX_SIZE.depth),
+            blueMaterial,
+            x,
+            EVIDENCE_BOX_CENTER_Y,
+            z
+        );
+        const label = makeSign(fragment.markerLabel, '#65baff');
+        label.scale.set(.2, .2, 1);
+        label.position.set(x, EVIDENCE_LABEL_Y, z);
+        label.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+        parent.add(label);
+    });
+
+    CONSOLE_INTERACTIONS.filter(consoleRecord => consoleRecord.markerLabel).forEach(consoleRecord => {
+        const [x, z] = consoleRecord.position;
+        addTable(parent, x, z, tabletopMaterial, trimMaterial, CONSOLE_TABLE_SIZE);
+        addBox(parent, new THREE.BoxGeometry(.9, .6, .7), blueMaterial, x, EVIDENCE_BOX_CENTER_Y, z);
+        const label = makeSign(consoleRecord.markerLabel, '#65baff');
+        label.scale.set(.3, .3, 1);
+        label.position.set(x, EVIDENCE_LABEL_Y, z);
+        parent.add(label);
+    });
 
     const machineMaterial = new THREE.MeshStandardMaterial({
         color: 0x25323d, metalness: .75, roughness: .3
@@ -215,7 +418,7 @@ function buildEnvironment(parent) {
     const coilMaterial = new THREE.MeshStandardMaterial({
         color: 0x124168, emissive: 0x158fff, emissiveIntensity: 1.8, metalness: .7
     });
-    for (let x of [-3.2, 3.2]) {
+    for (let x of TRANSFER_MACHINES) {
         const machine = addBox(parent, new THREE.BoxGeometry(1.55, 2.5, 1.7), machineMaterial, x, 1.25, -37.5);
         addBox(parent, new THREE.TorusGeometry(.62, .08, 10, 32), coilMaterial, x, 2.2, -36.55);
         addBox(parent, new THREE.BoxGeometry(.45, .35, .2), blueMaterial, x, 2.8, -37.5);
@@ -443,6 +646,13 @@ export function createForgottenWing(parent, options) {
         openModal(ui.querySelector('#wing-evidence-interface'));
     }
 
+    function isNearRecord(position, record) {
+        return Math.hypot(
+            position.x - record.position[0],
+            position.z - record.position[2]
+        ) < 2.1;
+    }
+
     function enter() {
         if (!state.entered) {
             state.entered = true;
@@ -475,7 +685,7 @@ export function createForgottenWing(parent, options) {
 
         const documentRecord = PATIENT_DOCUMENTS.find(record =>
             !state.patientRecordsFound.includes(record.id) &&
-            Math.hypot(position.x - record.position[0], position.z - record.position[2]) < 2.1
+            isNearRecord(position, record)
         );
         if (documentRecord) {
             revealPatientDocument(documentRecord);
@@ -498,13 +708,7 @@ export function createForgottenWing(parent, options) {
             return true;
         }
 
-        const consoles = [
-            { id: 'records', position: [0, -2.2], modal: '#wing-records-interface' },
-            { id: 'observation', position: [0, -25], modal: '#wing-observation-interface' },
-            { id: 'memory', position: [0, -38], modal: '#wing-memory-interface' },
-            { id: 'authorization', position: [0, -50], modal: '#wing-authorization-interface' }
-        ];
-        const consoleRecord = consoles.find(item =>
+        const consoleRecord = CONSOLE_INTERACTIONS.find(item =>
             Math.hypot(position.x - item.position[0], position.z - item.position[1]) < 2.6
         );
         if (consoleRecord) {
@@ -534,7 +738,7 @@ export function createForgottenWing(parent, options) {
         }
         if (PATIENT_DOCUMENTS.some(record =>
             !state.patientRecordsFound.includes(record.id) &&
-            Math.hypot(position.x - record.position[0], position.z - record.position[2]) < 2.1
+            isNearRecord(position, record)
         )) return 'PRESS [E] TO RECOVER PATIENT RECORD FRAGMENT';
         if (RECORDINGS.some(item =>
             !state.observationRecordingsFound.includes(item.id) &&
@@ -544,23 +748,19 @@ export function createForgottenWing(parent, options) {
             !state.memoryFragmentsFound.includes(item.id) &&
             Math.hypot(position.x - item.position[0], position.z - item.position[2]) < 2.1
         )) return 'PRESS [E] TO RECOVER MEMORY FRAGMENT';
-        const consoles = [
-            { position: [0, -2.2], text: state.patientRecordsComplete ? 'PATIENT RECORDS // COMPLETED' : 'PRESS [E] TO RECONSTRUCT PATIENT RECORDS' },
-            { position: [0, -25], text: state.authenticRecordingIdentified ? 'OBSERVATION RECORDING // VERIFIED' : 'PRESS [E] TO COMPARE RECORDINGS' },
-            { position: [0, -38], text: state.memorySequenceCompleted ? 'MEMORY SEQUENCE // RESTORED' : 'PRESS [E] TO SYNCHRONIZE MEMORIES' },
-            { position: [0, -50], text: state.completed ? 'FINAL AUTHORIZATION // COMPLETE' : 'PRESS [E] FOR FINAL EXIT AUTHORIZATION' }
-        ];
-        const nearbyConsole = consoles.find(item => Math.hypot(position.x - item.position[0], position.z - item.position[1]) < 2.6);
-        return nearbyConsole ? nearbyConsole.text : '';
+        const nearbyConsole = CONSOLE_INTERACTIONS.find(item =>
+            Math.hypot(position.x - item.position[0], position.z - item.position[1]) < 2.6
+        );
+        return nearbyConsole ? nearbyConsole.prompt(state) : '';
     }
 
     function collides(x, z, previousX, previousZ) {
-        const radius = .32;
         if (Math.abs(x) > 5.55 || z > 6.2 || z < -62.2) return true;
         for (const obstacle of STATIC_OBSTACLES) {
-            if (Math.abs(x - obstacle.x) < obstacle.hx + radius &&
-                Math.abs(z - obstacle.z) < obstacle.hz + radius) return true;
+            if (Math.abs(x - obstacle.x) < obstacle.hx + PLAYER_COLLISION_RADIUS &&
+                Math.abs(z - obstacle.z) < obstacle.hz + PLAYER_COLLISION_RADIUS) return true;
         }
+
         for (const door of doors.values()) {
             if (state.doorsOpen.includes(door.definition.id)) continue;
             const boundary = door.definition.z;
