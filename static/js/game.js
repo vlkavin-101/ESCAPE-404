@@ -886,7 +886,7 @@ restrictToFourDigits(archiveCode);
 if (archiveRecovered) {
     archiveFeedback.textContent = 'TRACE VERIFIED // ARCHIVE RECORD RECOVERED';
     archiveFeedback.className = 'terminal-success';
-    archiveCode.value = '2735';
+    archiveCode.value = '9402';
     archiveCode.disabled = true;
     archiveForm.querySelector('button').disabled = true;
 }
@@ -1168,7 +1168,7 @@ archiveForm.addEventListener('submit', (event) => {
         return;
     }
 
-    if (archiveCode.value.trim() === '2735') {
+    if (archiveCode.value.trim() === '9402') {
         archiveRecovered = true;
         playSystemTone(820, .3);
         saveProgress();

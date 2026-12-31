@@ -23,7 +23,8 @@ export function restoreProgress(savedProgress) {
     const doorUnlocked = saved.doorUnlocked === true && hasClue('c1_voice');
     const archiveRecovered = saved.archiveRecovered === true &&
         saved.archiveRecoveryVerified === true &&
-        doorUnlocked;
+        doorUnlocked &&
+        hasClue('c2_trial');
     const mainframeUnlocked = Boolean(
         saved.mainframeUnlocked === true &&
         archiveRecovered &&

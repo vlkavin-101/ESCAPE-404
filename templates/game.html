@@ -20,7 +20,7 @@
     </script>
 
     <script type="module"
-            src="{{ url_for('static', filename='js/game.js', v='20261230-fix3') }}">
+            src="{{ url_for('static', filename='js/game.js', v='20261230-fix4') }}">
     </script>
 
 </head>
@@ -116,9 +116,9 @@
                     <p class="archive-warning">NOTICE: ACCESS TO THE MAINFRAME REQUIRES EXECUTIVE CLEARANCE.</p>
                     <p class="archive-signature">END OF RECOVERED FILE // ARCHIVE INTEGRITY 62%</p>
                     <form id="archive-form" class="password-form">
-                        <label for="archive-code">RECONCILE THE EXECUTIVE TRACE</label>
+                        <label for="archive-code">ENTER THE DECODED EXECUTIVE TRACE</label>
                         <div class="password-row">
-                            <input id="archive-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----" aria-label="Executive trace">
+                            <input id="archive-code" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="----" aria-label="Decoded executive trace">
                             <button type="submit">VERIFY TRACE</button>
                         </div>
                         <p id="archive-feedback" aria-live="polite">STATUS: TRACE NOT RECONCILED</p>
@@ -138,7 +138,7 @@
                     <p class="archive-classification">SECURITY GATE // LEVEL OMEGA</p>
                     <h2>AUTHORISATION REQUIRED</h2>
                     <p>> The original memory-transfer record is stored here.</p>
-                    <p>> The archive contains an encrypted trace, not the answer. Recover the TRIAL OBSERVATION, apply its wheel calibration to every digit, then enter the decoded checksum.</p>
+                    <p>> The archive has verified the decoded trace. The central mainframe requires a separate executive-clearance authorization using that checksum, with the TRIAL OBSERVATION recovered.</p>
                     <form id="mainframe-form" class="password-form">
                         <label for="mainframe-code">EXECUTIVE CHECKSUM</label>
                         <div class="password-row">
