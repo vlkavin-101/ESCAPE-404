@@ -15,3 +15,9 @@ database/*.db
 # Operating system
 .DS_Store
 Thumbs.db
+# Local test database
+*.db
+
+# Temporary Copilot review files
+copilot-changes.txt
+copilot-review.txt

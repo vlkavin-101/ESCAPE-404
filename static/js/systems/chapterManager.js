@@ -6,6 +6,7 @@ export class ChapterManager {
         this.scene = scene;
         this.chapters = new Map();
         this.currentChapter = null;
+        this.chapterAccessPolicy = null;
     }
 
     createChapter(chapterName) {
@@ -23,11 +24,22 @@ export class ChapterManager {
         return chapterGroup;
     }
 
+    setChapterAccessPolicy(policy) {
+        if (typeof policy !== 'function') {
+            throw new TypeError('Chapter access policy must be a function');
+        }
+        this.chapterAccessPolicy = policy;
+    }
+
     loadChapter(chapterName) {
 
         if (!this.chapters.has(chapterName)) {
             console.error('Chapter not found:', chapterName);
-            return;
+            return false;
+        }
+
+        if (!this.chapterAccessPolicy || !this.chapterAccessPolicy(chapterName)) {
+            return false;
         }
 
         this.unloadCurrentChapter();
@@ -39,6 +51,7 @@ export class ChapterManager {
         this.currentChapter = chapterName;
 
         console.log('Loaded Chapter:', chapterName);
+        return true;
 
     }
 

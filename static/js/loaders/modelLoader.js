@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const loader = new GLTFLoader();
 
-export function loadModel(scene, modelPath, position = { x: 0, y: 0, z: 0 }) {
+export function loadModel(scene, modelPath, position = { x: 0, y: 0, z: 0 }, onBounds) {
 
     loader.load(
         modelPath,
@@ -30,6 +30,7 @@ export function loadModel(scene, modelPath, position = { x: 0, y: 0, z: 0 }) {
             console.log("Model Dimensions:", size);
 
             scene.add(model);
+            if (onBounds) onBounds(box);
 
         },
 
