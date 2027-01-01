@@ -18,7 +18,7 @@ import { createChapterDoor } from './objects/chapterDoor.js?v=20261231-bunker1';
 import { createResearchConsole } from './objects/researchConsole.js';
 import { createMainframePanel } from './objects/mainframePanel.js';
 import { bunkerMaterials, dressBunkerRoom } from './systems/bunkerEnvironment.js?v=20261231-bunker1';
-import { OpeningCinematic } from './systems/openingCinematic.js?v=20270103-opening-mobile1';
+import { OpeningCinematic } from './systems/openingCinematic.js?v=20270104-cinematic-loading2';
 import { MobileControls } from './systems/mobileControls.js?v=20270103-mobile4';
 
 // ==========================================
