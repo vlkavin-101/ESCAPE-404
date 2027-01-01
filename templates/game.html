@@ -79,7 +79,7 @@
     </script>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/game.css', v='20270103-mobile4') }}">
+          href="{{ url_for('static', filename='css/game.css', v='20270104-cinematic-loading') }}">
 
     <script type="importmap">
     {
@@ -92,7 +92,7 @@
 
     <script type="module">
         window.escape404Orientation.ready.then(() => {
-            import("{{ url_for('static', filename='js/game.js', v='20270103-mobile5') }}")
+            import("{{ url_for('static', filename='js/game.js', v='20270104-cinematic-loading2') }}")
                 .catch(error => {
                     console.error('Unable to start ESCAPE 404:', error);
                     const errorPanel = document.getElementById('startup-error');
@@ -473,6 +473,32 @@
 
         <div id="opening-cinematic-ui" hidden aria-label="Opening cinematic controls">
             <div id="opening-fade" aria-hidden="true"></div>
+            <section id="opening-cinematic-loading" aria-label="Cinematic loading progress">
+                <div class="opening-loading-panel">
+                    <p class="opening-loading-classification">MNEMOSYNE ARCHIVE // CLASSIFIED</p>
+                    <h1>CLASSIFIED RECORD INITIALIZATION</h1>
+                    <p class="opening-loading-subtitle">PREPARING MNEMOSYNE ARCHIVE...</p>
+                    <div
+                        id="opening-loading-progress"
+                        class="opening-loading-progress"
+                        role="progressbar"
+                        aria-label="Cinematic asset loading"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        aria-valuenow="0"
+                        aria-valuetext="0 percent"
+                    >
+                        <span id="opening-loading-progress-fill"></span>
+                    </div>
+                    <div class="opening-loading-metrics">
+                        <span id="opening-loading-percentage">0%</span>
+                        <span id="opening-loading-asset-count">0 / 0 ASSETS</span>
+                    </div>
+                    <p id="opening-loading-status" role="status" aria-live="polite">
+                        INITIALIZING CLASSIFIED ARCHIVE
+                    </p>
+                </div>
+            </section>
             <p id="opening-cinematic-status" role="status" aria-live="polite">
                 PREPARING THE CLASSIFIED FACILITY EXPERIENCE…
             </p>

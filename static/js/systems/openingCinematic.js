@@ -137,9 +137,10 @@ function getMixamoClip(gltf, sourceUrl, targetScene, rigName = 'scientist') {
     return sourceClip.clone();
 }
 
-export async function loadScientistModel(baseUrl, animationUrls) {
+export async function loadScientistModel(baseUrl, animationUrls, onAssetLoaded = null) {
     const base = await loadGLTF(baseUrl);
     try {
+        if (onAssetLoaded) onAssetLoaded();
         let hasSkinnedMesh = false;
         base.scene.traverse(object => {
             if (object.isSkinnedMesh && object.skeleton && object.skeleton.bones.length) {
@@ -157,6 +158,7 @@ export async function loadScientistModel(baseUrl, animationUrls) {
         for (const [clipName, sourceUrl] of Object.entries(animationUrls)) {
             const source = await loadGLTF(sourceUrl);
             try {
+                if (onAssetLoaded) onAssetLoaded();
                 const clip = getMixamoClip(source, sourceUrl, base.scene);
                 clip.name = clipName;
                 animations.push(clip);
@@ -173,9 +175,10 @@ export async function loadScientistModel(baseUrl, animationUrls) {
     }
 }
 
-export async function loadSecurityOfficerModel(baseUrl, animationUrls) {
+export async function loadSecurityOfficerModel(baseUrl, animationUrls, onAssetLoaded = null) {
     const base = await loadGLTF(baseUrl);
     try {
+        if (onAssetLoaded) onAssetLoaded();
         let hasSkinnedMesh = false;
         base.scene.traverse(object => {
             if (object.isSkinnedMesh && object.skeleton && object.skeleton.bones.length) {
@@ -193,6 +196,7 @@ export async function loadSecurityOfficerModel(baseUrl, animationUrls) {
         for (const [clipName, sourceUrl] of Object.entries(animationUrls)) {
             const source = await loadGLTF(sourceUrl);
             try {
+                if (onAssetLoaded) onAssetLoaded();
                 const clip = getMixamoClip(source, sourceUrl, base.scene, 'security officer');
                 clip.name = clipName;
                 animations.push(clip);
@@ -209,9 +213,10 @@ export async function loadSecurityOfficerModel(baseUrl, animationUrls) {
     }
 }
 
-export async function loadExperimentSubjectModel(baseUrl, animationUrls) {
+export async function loadExperimentSubjectModel(baseUrl, animationUrls, onAssetLoaded = null) {
     const base = await loadGLTF(baseUrl);
     try {
+        if (onAssetLoaded) onAssetLoaded();
         let hasSkinnedMesh = false;
         base.scene.traverse(object => {
             if (object.isSkinnedMesh && object.skeleton && object.skeleton.bones.length) {
@@ -226,6 +231,7 @@ export async function loadExperimentSubjectModel(baseUrl, animationUrls) {
         for (const [clipName, sourceUrl] of Object.entries(animationUrls)) {
             const source = await loadGLTF(sourceUrl);
             try {
+                if (onAssetLoaded) onAssetLoaded();
                 const clip = getMixamoClip(source, sourceUrl, base.scene, 'experiment subject');
                 clip.name = clipName;
                 animations.push(clip);
@@ -349,6 +355,12 @@ export class OpeningCinematic {
         this.onEnterGameplay = onEnterGameplay;
         this.ui = document.getElementById('opening-cinematic-ui');
         this.status = document.getElementById('opening-cinematic-status');
+        this.loadingScreen = document.getElementById('opening-cinematic-loading');
+        this.loadingProgress = document.getElementById('opening-loading-progress');
+        this.loadingProgressFill = document.getElementById('opening-loading-progress-fill');
+        this.loadingPercentage = document.getElementById('opening-loading-percentage');
+        this.loadingAssetCount = document.getElementById('opening-loading-asset-count');
+        this.loadingStatus = document.getElementById('opening-loading-status');
         this.subtitle = document.getElementById('opening-subtitle');
         this.skipButton = document.getElementById('opening-skip');
         this.retryButton = document.getElementById('opening-retry');
@@ -359,7 +371,9 @@ export class OpeningCinematic {
         this.startScreen = document.getElementById('start-screen');
 
         const requiredElements = [
-            this.ui, this.status, this.subtitle, this.skipButton,
+            this.ui, this.status, this.loadingScreen, this.loadingProgress,
+            this.loadingProgressFill, this.loadingPercentage, this.loadingAssetCount,
+            this.loadingStatus, this.subtitle, this.skipButton,
             this.retryButton, this.continueButton, this.wakeButton, this.fade
         ];
         if (requiredElements.some(element => !element)) {
@@ -368,6 +382,10 @@ export class OpeningCinematic {
 
         this.state = 'idle';
         this.requestId = 0;
+        this.completedAssetTasks = 0;
+        this.totalAssetTasks = 0;
+        this.pendingAssetTasks = { audio: 0, model: 0 };
+        this.loadingFadeResolve = null;
         this.elapsed = 0;
         this.nextEvent = 0;
         this.currentSubtitle = -1;
@@ -422,6 +440,78 @@ export class OpeningCinematic {
         return ['playing', 'paused', 'transitioning', 'ready'].includes(this.state);
     }
 
+    setLoadingProgress(status, isReady = false) {
+        const progress = isReady
+            ? 100
+            : this.totalAssetTasks
+                ? Math.min(95, Math.floor(95 * this.completedAssetTasks / this.totalAssetTasks))
+                : 0;
+        this.loadingProgressFill.style.width = progress + '%';
+        this.loadingProgress.setAttribute('aria-valuenow', String(progress));
+        this.loadingProgress.setAttribute('aria-valuetext', progress + ' percent');
+        this.loadingPercentage.textContent = progress + '%';
+        this.loadingAssetCount.textContent =
+            this.completedAssetTasks + ' / ' + this.totalAssetTasks + ' ASSETS';
+        this.loadingStatus.textContent = status;
+    }
+
+    recordAssetLoaded(requestId, type) {
+        if (requestId !== this.requestId || this.state !== 'loading') return;
+        this.completedAssetTasks += 1;
+        this.pendingAssetTasks[type] = Math.max(0, this.pendingAssetTasks[type] - 1);
+        const status = this.pendingAssetTasks.audio > 0
+            ? 'LOADING AUDIO RECORDS'
+            : this.pendingAssetTasks.model > 0
+                ? 'RETRIEVING CHARACTER DATA'
+                : 'PREPARING FACILITY ENVIRONMENT';
+        this.setLoadingProgress(status);
+    }
+
+    showLoadingScreen() {
+        this.loadingScreen.hidden = false;
+        this.loadingScreen.classList.remove('is-fading');
+        this.completedAssetTasks = 0;
+        this.totalAssetTasks = 0;
+        this.pendingAssetTasks = { audio: 0, model: 0 };
+        this.setLoadingProgress('INITIALIZING CLASSIFIED ARCHIVE');
+    }
+
+    hideLoadingScreen() {
+        if (this.loadingFadeResolve) {
+            this.loadingFadeResolve();
+            return;
+        }
+        this.loadingScreen.hidden = true;
+        this.loadingScreen.classList.remove('is-fading');
+    }
+
+    async fadeOutLoadingScreen() {
+        if (this.loadingScreen.hidden) return;
+        await new Promise(resolve => {
+            let timeoutId;
+            const finish = () => {
+                if (this.loadingFadeResolve !== finish) return;
+                window.clearTimeout(timeoutId);
+                this.loadingScreen.removeEventListener('transitionend', onTransitionEnd);
+                this.loadingScreen.hidden = true;
+                this.loadingScreen.classList.remove('is-fading');
+                this.loadingFadeResolve = null;
+                resolve();
+            };
+            const onTransitionEnd = event => {
+                if (event.target === this.loadingScreen && event.propertyName === 'opacity') finish();
+            };
+            this.loadingFadeResolve = finish;
+            this.loadingScreen.addEventListener('transitionend', onTransitionEnd);
+            requestAnimationFrame(() => {
+                if (this.loadingFadeResolve === finish) {
+                    this.loadingScreen.classList.add('is-fading');
+                }
+            });
+            timeoutId = window.setTimeout(finish, 450);
+        });
+    }
+
     async start() {
         if (!['idle', 'error'].includes(this.state)) return;
         const requestId = ++this.requestId;
@@ -430,8 +520,9 @@ export class OpeningCinematic {
         this.nextEvent = 0;
         this.currentSubtitle = -1;
         this.ui.hidden = false;
+        this.showLoadingScreen();
         this.setControlVisibility({ retry: false, continue: false, wake: false, skip: true });
-        this.status.textContent = 'PREPARING THE CLASSIFIED FACILITY EXPERIENCE…';
+        this.status.textContent = 'INITIALIZING CLASSIFIED ARCHIVE';
         this.subtitle.textContent = '';
         this.startScreen.style.display = 'none';
         if (this.developerIntro) this.developerIntro.style.display = 'none';
@@ -459,20 +550,35 @@ export class OpeningCinematic {
             ...Object.entries(OPENING_ASSETS.audio)
         ];
         const modelEntries = Object.entries(OPENING_ASSETS.models);
+        const modelAssetCount =
+            modelEntries.length +
+            Object.keys(OPENING_ASSETS.scientistAnimations).length +
+            Object.keys(OPENING_ASSETS.securityAnimations).length +
+            Object.keys(OPENING_ASSETS.subjectAnimations).length;
+        this.totalAssetTasks = audioEntries.length + modelAssetCount;
+        this.pendingAssetTasks = { audio: audioEntries.length, model: modelAssetCount };
+        this.setLoadingProgress('LOADING AUDIO RECORDS');
+        const onModelAssetLoaded = () => this.recordAssetLoaded(requestId, 'model');
         const tasks = [
             ...audioEntries.map(([name, url]) => [
                 'audio:' + name,
-                loadAudioBuffer(this.context, url)
+                loadAudioBuffer(this.context, url).then(buffer => {
+                    this.recordAssetLoaded(requestId, 'audio');
+                    return buffer;
+                })
             ]),
             ...modelEntries.map(([name, url]) => [
                 'model:' + name,
                 name === 'scientist'
-                    ? loadScientistModel(url, OPENING_ASSETS.scientistAnimations)
+                    ? loadScientistModel(url, OPENING_ASSETS.scientistAnimations, onModelAssetLoaded)
                     : name === 'security'
-                        ? loadSecurityOfficerModel(url, OPENING_ASSETS.securityAnimations)
+                        ? loadSecurityOfficerModel(url, OPENING_ASSETS.securityAnimations, onModelAssetLoaded)
                         : name === 'subject'
-                            ? loadExperimentSubjectModel(url, OPENING_ASSETS.subjectAnimations)
-                            : loadGLTF(url)
+                            ? loadExperimentSubjectModel(url, OPENING_ASSETS.subjectAnimations, onModelAssetLoaded)
+                            : loadGLTF(url).then(gltf => {
+                                onModelAssetLoaded();
+                                return gltf;
+                            })
             ])
         ];
         const results = await Promise.allSettled(tasks.map(([, promise]) => promise));
@@ -538,6 +644,9 @@ export class OpeningCinematic {
             loaded.get('model:subject')
         ];
         try {
+            this.setLoadingProgress('PREPARING FACILITY ENVIRONMENT');
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            if (requestId !== this.requestId) return;
             this.buildStage();
             this.installActors();
             this.installPostProcessing();
@@ -549,6 +658,12 @@ export class OpeningCinematic {
             this.scene.background = new THREE.Color(0x080b0f);
             this.stage.visible = true;
             this.scene.add(this.stage);
+            this.setLoadingProgress('SYNCHRONIZING CINEMATIC TIMELINE');
+            await new Promise(resolve => requestAnimationFrame(resolve));
+            if (requestId !== this.requestId) return;
+            this.setLoadingProgress('RECORD READY', true);
+            await this.fadeOutLoadingScreen();
+            if (requestId !== this.requestId) return;
             this.phase = 'active';
             this.state = 'playing';
             this.elapsed = 0;
@@ -581,6 +696,7 @@ export class OpeningCinematic {
 
     showAssetError(messages) {
         this.state = 'error';
+        this.hideLoadingScreen();
         this.stopAudio();
         this.cleanupScene();
         this.setFacilityGain(0.018);
@@ -1460,6 +1576,7 @@ export class OpeningCinematic {
         if (!this.blocksGameplayInput) return;
         ++this.requestId;
         this.state = 'complete';
+        this.hideLoadingScreen();
         this.stopAudio();
         this.cleanupScene();
         this.fade.classList.remove('active');
