@@ -1,23 +1,13 @@
 import * as THREE from 'three';
+import { bunkerMaterials } from '../systems/bunkerEnvironment.js?v=20261231-bunker1';
 
 export function createChapterDoor(parent, position) {
 
     const doorGroup = new THREE.Group();
 
     // Door frame material
-    const frameMaterial = new THREE.MeshStandardMaterial({
-        color: 0x333333,
-        metalness: 0.8,
-        roughness: 0.3
-    });
-
-    // Door material
-    const doorMaterial = new THREE.MeshStandardMaterial({
-        color: 0x111111,
-        metalness: 0.6,
-        roughness: 0.4,
-        emissive: 0x330000
-    });
+    const frameMaterial = bunkerMaterials.edge;
+    const doorMaterial = bunkerMaterials.darkSteel;
 
     // Left frame
     const leftFrame = new THREE.Mesh(
@@ -56,6 +46,21 @@ export function createChapterDoor(parent, position) {
     );
 
     door.position.set(0, 1.45, 0);
+
+    const warningBand = new THREE.Mesh(
+        new THREE.BoxGeometry(1.75, 0.14, 0.035),
+        bunkerMaterials.red
+    );
+    warningBand.position.set(0, -0.5, 0.0925);
+    door.add(warningBand);
+    for (const x of [-0.68, 0.68]) {
+        const brace = new THREE.Mesh(
+            new THREE.BoxGeometry(0.1, 2.45, 0.035),
+            bunkerMaterials.edge
+        );
+        brace.position.set(x, 0, 0.0925);
+        door.add(brace);
+    }
 
     doorGroup.add(door);
 

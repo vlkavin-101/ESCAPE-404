@@ -7,7 +7,8 @@ import {
     OBSERVATION_RECORDING_IDS,
     PATIENT_RECORD_ANSWERS,
     PATIENT_RECORD_IDS
-} from './chapterProgression.js';
+} from './chapterProgression.js?v=20270103-lab-direct';
+import { bunkerMaterials, dressBunkerCorridor } from './bunkerEnvironment.js?v=20261231-bunker1';
 
 const MEMORY_REVELATION = 'SUBJECT 404 INITIATED THE TRANSFER MANUALLY.';
 
@@ -257,12 +258,8 @@ function addTable(parent, x, z, tabletopMaterial, legMaterial, size) {
 }
 
 function buildEnvironment(parent) {
-    const wallMaterial = new THREE.MeshStandardMaterial({
-        color: 0x171b22, metalness: .42, roughness: .72
-    });
-    const floorMaterial = new THREE.MeshStandardMaterial({
-        color: 0x25282b, metalness: .35, roughness: .82
-    });
+    const wallMaterial = bunkerMaterials.concrete;
+    const floorMaterial = bunkerMaterials.floor;
     const glassMaterial = new THREE.MeshPhysicalMaterial({
         color: 0x27404c, metalness: .2, roughness: .16, transparent: true, opacity: .3
     });
@@ -274,11 +271,9 @@ function buildEnvironment(parent) {
         color: 0x061627, emissive: 0x1387dd, emissiveIntensity: 1.25,
         metalness: .3, roughness: .32
     });
-    const trimMaterial = new THREE.MeshStandardMaterial({
-        color: 0x46525b, metalness: .8, roughness: .34
-    });
+    const trimMaterial = bunkerMaterials.edge;
     const tabletopMaterial = new THREE.MeshStandardMaterial({
-        color: 0x252f38, metalness: .72, roughness: .42
+        color: 0x252f38, metalness: .72, roughness: .58
     });
     const lights = [];
 
@@ -319,6 +314,23 @@ function buildEnvironment(parent) {
         fixture.material = index >= 5 && index <= 6 ? blueMaterial : redMaterial;
     });
     parent.add(new THREE.AmbientLight(0x7c8794, .18));
+    dressBunkerCorridor(parent, {
+        dividerZ: DIVIDER_Z_POSITIONS,
+        roomLabels: [
+            { text: '01 // RECEPTION // TRIAGE', z: 5.1 },
+            { text: '02 // PATIENT CONTAINMENT', z: -14.1 },
+            { text: '03 // OBSERVATION', z: -26.1 },
+            { text: '04 // EXPERIMENT LAB', z: -38.1 },
+            { text: '05 // RECORDS ARCHIVE', z: -50.1 }
+        ],
+        accent: 0xff3a42
+    }).forEach(light => {
+        lights.push({
+            light,
+            baseIntensity: light.userData.baseIntensity,
+            phase: light.userData.flickerPhase
+        });
+    });
 
     DESKS.forEach(({ x, z, rotation, screen, recordingId }) => {
         addBox(parent, new THREE.BoxGeometry(1.8, .15, .95), trimMaterial, x, .95, z, { rotationY: rotation });
@@ -346,6 +358,9 @@ function buildEnvironment(parent) {
         const bed = addBox(parent, new THREE.BoxGeometry(1.5, .22, 2.8), trimMaterial, x, .65, bedZ);
         bed.material = new THREE.MeshStandardMaterial({ color: 0x303a42, metalness: .35, roughness: .8 });
         addBox(parent, new THREE.BoxGeometry(1.25, .16, .6), wallMaterial, x, .84, z + .55);
+        const monitor = addBox(parent, new THREE.BoxGeometry(.62, .42, .08), blueMaterial, x, 1.6, z + .42);
+        monitor.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+        addBox(parent, new THREE.BoxGeometry(.12, .48, .12), trimMaterial, x, 1.28, z + .42);
     });
 
     PATIENT_DOCUMENTS.forEach(record => {
@@ -446,8 +461,16 @@ function buildEnvironment(parent) {
         const frameMaterial = new THREE.MeshStandardMaterial({
             color: 0x414951, metalness: .85, roughness: .32
         });
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(2.85, 3.1, .2), redMaterial);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(2.85, 3.1, .2), bunkerMaterials.darkSteel);
         panel.position.y = 1.55;
+        const warningStripe = new THREE.Mesh(new THREE.BoxGeometry(2.55, .14, .035), redMaterial);
+        warningStripe.position.set(0, .34, .118);
+        panel.add(warningStripe);
+        for (const x of [-1.22, 1.22]) {
+            const brace = new THREE.Mesh(new THREE.BoxGeometry(.12, 2.72, .035), bunkerMaterials.edge);
+            brace.position.set(x, 0, .118);
+            panel.add(brace);
+        }
         frame.add(panel);
         addBox(frame, new THREE.BoxGeometry(.18, 3.4, .32), frameMaterial, -1.55, 1.7, 0);
         addBox(frame, new THREE.BoxGeometry(.18, 3.4, .32), frameMaterial, 1.55, 1.7, 0);
@@ -526,7 +549,7 @@ export function createForgottenWing(parent, options) {
                     ? 'THE FORGOTTEN WING // RESTORE THE MEMORY SEQUENCE'
                     : !state.completed
                         ? 'THE FORGOTTEN WING // COMPLETE FINAL EXIT AUTHORIZATION'
-                        : 'CHAPTER 2 COMPLETE // PROCEED TO THE FORGOTTEN FACILITY';
+                        : 'CHAPTER 2 COMPLETE // PROCEED TO THE LABORATORY';
         if (objective !== lastSavedObjective) {
             lastSavedObjective = objective;
             options.setObjective(objective);
@@ -590,8 +613,7 @@ export function createForgottenWing(parent, options) {
             patient: 'PATIENT CORRIDOR',
             observation: 'OBSERVATION ROOM',
             lab: 'EXPERIMENT LAB',
-            records: 'RECORDS ARCHIVE',
-            exit: 'FORGOTTEN FACILITY'
+            records: 'RECORDS ARCHIVE'
         };
         const door = doors.get(id);
         if (!gateIsUnlocked(id)) {
@@ -603,6 +625,10 @@ export function createForgottenWing(parent, options) {
                 exit: 'COMPLETE FINAL EXIT AUTHORIZATION FIRST'
             };
             options.showAlert('ACCESS DENIED // ' + requirements[id]);
+            return;
+        }
+        if (id === 'exit') {
+            options.onExit();
             return;
         }
         if (!state.doorsOpen.includes(id)) {
@@ -724,6 +750,9 @@ export function createForgottenWing(parent, options) {
         const gate = gateAt(position);
         if (gate) {
             if (gate.id === 'return') return 'PRESS [E] TO RETURN TO THE TERMINAL';
+            if (gate.id === 'exit' && state.doorsOpen.includes('exit')) {
+                return 'PRESS [E] TO ENTER THE LABORATORY';
+            }
             return state.doorsOpen.includes(gate.id)
                 ? 'PRESS [E] TO PASS // DOOR OPEN'
                 : gateIsUnlocked(gate.id)
@@ -887,6 +916,7 @@ export function createForgottenWing(parent, options) {
         state.finalAuthorizationStages = FINAL_AUTHORIZATION_STAGES.slice();
         state.finalExitAuthorized = true;
         state.completed = true;
+        state.doorsOpen = Array.from(new Set([...state.doorsOpen, 'exit']));
         feedback.textContent = 'FINAL AUTHORIZATION ACCEPTED // EXIT DOOR RELEASED';
         feedback.className = 'terminal-success';
         changed();
@@ -912,7 +942,7 @@ export function createForgottenWing(parent, options) {
             );
             window.setTimeout(() => {
                 ui.querySelector('#wing-final-text').textContent =
-                    'MEMORY RESTORATION COMPLETE.\n\nWELCOME BACK, SUBJECT 404.\n\nYOU DID NOT ESCAPE THE EXPERIMENT.\n\nYOU REQUESTED IT.\n\nCHAPTER 2 COMPLETE.\nPROCEED TO THE FORGOTTEN FACILITY.';
+                    'MEMORY RESTORATION COMPLETE.\n\nWELCOME BACK, SUBJECT 404.\n\nYOU DID NOT ESCAPE THE EXPERIMENT.\n\nYOU REQUESTED IT.\n\nCHAPTER 2 COMPLETE.\nPROCEED TO THE LABORATORY.';
                 openModal(ui.querySelector('#wing-final-interface'));
             }, 1800);
         }, 1900);
@@ -980,7 +1010,7 @@ export function createForgottenWing(parent, options) {
             ui.querySelector('#wing-authorization-feedback').className = 'terminal-success';
             if (state.events.finalSequencePlayed) {
                 ui.querySelector('#wing-final-text').textContent =
-                    'MEMORY RESTORATION COMPLETE.\n\nWELCOME BACK, SUBJECT 404.\n\nYOU DID NOT ESCAPE THE EXPERIMENT.\n\nYOU REQUESTED IT.\n\nCHAPTER 2 COMPLETE.\nPROCEED TO THE FORGOTTEN FACILITY.';
+                    'MEMORY RESTORATION COMPLETE.\n\nWELCOME BACK, SUBJECT 404.\n\nYOU DID NOT ESCAPE THE EXPERIMENT.\n\nYOU REQUESTED IT.\n\nCHAPTER 2 COMPLETE.\nPROCEED TO THE LABORATORY.';
             }
         }
     }

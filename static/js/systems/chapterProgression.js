@@ -1,6 +1,6 @@
 export const CHAPTER_ONE = 'CHAPTER 1 - THE TERMINAL';
 export const CHAPTER_TWO = 'CHAPTER 2 - THE PEOPLE WHO NEVER LEFT';
-export const CHAPTER_THREE = 'CHAPTER 3 - THE FORGOTTEN FACILITY';
+export const CHAPTER_THREE = 'CHAPTER 3 - THE LABORATORY';
 export const CHAPTER_FOUR = 'CHAPTER 4 - THE TRUTH';
 export const SECRET_ARCHIVE = 'SECRET ARCHIVE - SUBJECT 405';
 
@@ -74,6 +74,16 @@ export function restoreForgottenWingProgress(savedWing, doorUnlocked) {
         memorySequenceCompleted &&
         FINAL_AUTHORIZATION_STAGES.every(stage => finalAuthorizationStages.includes(stage));
     const completed = saved.completed === true && finalExitAuthorized && entered;
+    const doorsOpen = validIdList(saved.doorsOpen, ['return', 'patient', 'observation', 'lab', 'records', 'exit'])
+        .filter(id => ({
+            return: saved.entered === true && doorUnlocked,
+            patient: patientRecordsComplete,
+            observation: patientRecordsComplete,
+            lab: authenticRecordingIdentified,
+            records: memorySequenceCompleted,
+            exit: completed
+        })[id]);
+    if (completed && !doorsOpen.includes('exit')) doorsOpen.push('exit');
 
     return {
         entered,
@@ -100,15 +110,7 @@ export function restoreForgottenWingProgress(savedWing, doorUnlocked) {
             terminalWakePlayed: saved.events?.terminalWakePlayed === true,
             finalSequencePlayed: saved.events?.finalSequencePlayed === true
         },
-        doorsOpen: validIdList(saved.doorsOpen, ['return', 'patient', 'observation', 'lab', 'records', 'exit'])
-            .filter(id => ({
-                return: saved.entered === true && doorUnlocked,
-                patient: patientRecordsComplete,
-                observation: patientRecordsComplete,
-                lab: authenticRecordingIdentified,
-                records: memorySequenceCompleted,
-                exit: completed
-            })[id])
+        doorsOpen
     };
 }
 

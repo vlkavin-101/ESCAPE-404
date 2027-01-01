@@ -91,6 +91,36 @@ screen.rotation.y = -Math.PI / 2;
 
 scene.add(screen);
 
+// Wall-mounted camera feeds make the terminal feel like a staffed security desk.
+const wallMonitorFrameMaterial = new THREE.MeshStandardMaterial({
+    color: 0x303a41,
+    metalness: 0.82,
+    roughness: 0.48
+});
+const wallMonitorPositions = [-3.35, 3.35];
+wallMonitorPositions.forEach((x) => {
+    const monitorFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.72, 1.08, 0.14),
+        wallMonitorFrameMaterial
+    );
+    monitorFrame.position.set(x, 2.85, -5.78);
+    scene.add(monitorFrame);
+
+    const feed = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.48, 0.82),
+        screenMaterial
+    );
+    feed.position.set(x, 2.85, -5.695);
+    scene.add(feed);
+
+    const statusBar = new THREE.Mesh(
+        new THREE.BoxGeometry(1.48, 0.035, 0.025),
+        new THREE.MeshBasicMaterial({ color: 0xb52d35 })
+    );
+    statusBar.position.set(x, 2.32, -5.69);
+    scene.add(statusBar);
+});
+
 
     // Keyboard
     const keyboardGeometry = new THREE.BoxGeometry(0.9, 0.05, 0.35);

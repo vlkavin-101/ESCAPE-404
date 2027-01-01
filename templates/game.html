@@ -8,7 +8,7 @@
     <title>ESCAPE 404 | Level 01</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/game.css', v='20261231-wing1') }}">
+          href="{{ url_for('static', filename='css/game.css', v='20261231-cinematic3') }}">
 
     <script type="importmap">
     {
@@ -20,7 +20,7 @@
     </script>
 
     <script type="module"
-            src="{{ url_for('static', filename='js/game.js', v='20261231-wing1') }}">
+            src="{{ url_for('static', filename='js/game.js', v='20270103-lab-direct') }}">
     </script>
 
 </head>
@@ -202,7 +202,7 @@
         <header class="wing-header">MEMORY RESTORATION // SUBJECT 404</header>
         <div class="wing-content">
             <pre id="wing-final-text">MEMORY RESTORATION COMPLETE.</pre>
-            <button id="wing-final-proceed" type="button">PROCEED TO THE FORGOTTEN FACILITY</button>
+            <button id="wing-final-proceed" type="button">PROCEED TO THE LABORATORY</button>
         </div>
     </section>
 </div>
@@ -367,24 +367,18 @@
             <p class="intro-footer">INITIALIZING MNEMOSYNE SYSTEM...</p>
         </div>
 
-        <div id="story-cutscene" aria-label="Opening story cinematic" style="display:none;">
-            <div class="cutscene-grid"></div>
-            <div class="cutscene-orbit orbit-one"></div>
-            <div class="cutscene-orbit orbit-two"></div>
-            <div class="cutscene-scanline"></div>
-            <div class="cutscene-topline"><span>MNEMOSYNE // CLASSIFIED ARCHIVE</span><span>YEAR 2049</span></div>
-            <div class="cutscene-content">
-                <p class="cutscene-kicker" id="cutscene-kicker">RECOVERING FRAGMENT 01 / 04</p>
-                <div class="cutscene-visual" aria-hidden="true"><span class="cutscene-core"></span><span class="cutscene-ring"></span><span class="cutscene-ring ring-two"></span></div>
-                <h1 id="cutscene-title">THE WORLD FORGOT.</h1>
-                <p id="cutscene-copy">In 2049, a secret research facility built a system capable of recording and transferring human memories.</p>
-                <div class="cutscene-progress"><span id="cutscene-progress-bar"></span></div>
-                <div class="cutscene-controls">
-                    <span id="cutscene-counter">01 / 04</span>
-                    <div><button id="cutscene-skip" type="button">SKIP INTRO</button><button id="cutscene-next" type="button">CONTINUE <b>→</b></button></div>
-                </div>
+        <div id="opening-cinematic-ui" hidden aria-label="Opening cinematic controls">
+            <div id="opening-fade" aria-hidden="true"></div>
+            <p id="opening-cinematic-status" role="status" aria-live="polite">
+                PREPARING THE CLASSIFIED FACILITY EXPERIENCE…
+            </p>
+            <div id="opening-subtitle" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="opening-cinematic-controls">
+                <button id="opening-skip" type="button" hidden>SKIP OPENING</button>
+                <button id="opening-retry" type="button" hidden>RETRY ASSET LOAD</button>
+                <button id="opening-continue" type="button" hidden>CONTINUE WITHOUT CINEMATIC</button>
+                <button id="opening-wake" type="button" hidden>WAKE / ENTER FACILITY</button>
             </div>
-            <div class="cutscene-bottomline"><span>NEURAL ARCHIVE CONNECTION: UNSTABLE</span><span>SUBJECT FILE // 404</span></div>
         </div>
 
         <div id="start-screen">

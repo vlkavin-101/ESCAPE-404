@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { createTerminal } from './objects/terminal.js';
+import { createTerminal } from './objects/terminal.js?v=20261231-bunker1';
 import { loadModel } from './loaders/modelLoader.js';
 import { ChapterManager } from './systems/chapterManager.js';
 import { ChapterTransition } from './systems/chapterTransition.js';
@@ -12,11 +12,13 @@ import {
     CHAPTER_FOUR,
     SECRET_ARCHIVE,
     restoreProgress
-} from './systems/chapterProgression.js';
-import { createForgottenWing } from './systems/forgottenWing.js';
-import { createChapterDoor } from './objects/chapterDoor.js';
+} from './systems/chapterProgression.js?v=20270103-lab-direct';
+import { createForgottenWing } from './systems/forgottenWing.js?v=20270103-lab-direct';
+import { createChapterDoor } from './objects/chapterDoor.js?v=20261231-bunker1';
 import { createResearchConsole } from './objects/researchConsole.js';
 import { createMainframePanel } from './objects/mainframePanel.js';
+import { bunkerMaterials, dressBunkerRoom } from './systems/bunkerEnvironment.js?v=20261231-bunker1';
+import { OpeningCinematic } from './systems/openingCinematic.js?v=20270103-opening-retime';
 
 // ==========================================
 // 1. SCENE SETUP
@@ -37,7 +39,7 @@ const secretArchiveGroup = chapterManager.createChapter('SECRET ARCHIVE - SUBJEC
 
 scene.background = new THREE.Color(0x080808);
 
-scene.fog = new THREE.Fog(0x080808, 5, 22);
+scene.fog = new THREE.Fog(0x101419, 7, 30);
 
 // ==========================================
 // 2. CAMERA
@@ -87,9 +89,12 @@ const chapterTransition = new ChapterTransition(
 let ambienceContext = null;
 let ambienceGain = null;
 function startFacilityAudio() {
-    if (ambienceContext) { if (ambienceContext.state === 'suspended') ambienceContext.resume(); return; }
+    if (ambienceContext) {
+        if (ambienceContext.state === 'suspended') ambienceContext.resume();
+        return { context: ambienceContext, gain: ambienceGain };
+    }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!AudioCtx) return null;
     ambienceContext = new AudioCtx();
     const oscillator = ambienceContext.createOscillator();
     ambienceGain = ambienceContext.createGain();
@@ -99,6 +104,7 @@ function startFacilityAudio() {
     ambienceGain.gain.value=.018;
     oscillator.connect(filter); filter.connect(ambienceGain); ambienceGain.connect(ambienceContext.destination);
     oscillator.start();
+    return { context: ambienceContext, gain: ambienceGain };
 }
 function playSystemTone(frequency=620,duration=.12) {
     if(!ambienceContext) return;
@@ -136,6 +142,8 @@ function playFootstepSound() {
 const startButton = document.getElementById('start-button');
 const startScreen = document.getElementById('start-screen');
 const crosshair = document.getElementById('crosshair');
+let openingCinematic = null;
+let openingSeen = false;
 
 // Terminal interaction elements
 const interactionPrompt = document.getElementById('interaction-prompt');
@@ -154,81 +162,48 @@ const closeSecret = document.getElementById('close-secret');
 let terminalOpen = false;
 let currentChapterName = CHAPTER_ONE;
 
-const cutscene = document.getElementById('story-cutscene');
-const cutsceneKicker = document.getElementById('cutscene-kicker');
-const cutsceneTitle = document.getElementById('cutscene-title');
-const cutsceneCopy = document.getElementById('cutscene-copy');
-const cutsceneCounter = document.getElementById('cutscene-counter');
-const cutsceneProgress = document.getElementById('cutscene-progress-bar');
-const cutsceneNext = document.getElementById('cutscene-next');
-const cutsceneSkip = document.getElementById('cutscene-skip');
-
-const openingFragments = [
-    {
-        kicker: 'RECOVERING FRAGMENT 01 / 04',
-        title: 'THE WORLD FORGOT.',
-        copy: 'In 2049, a secret research facility built a system capable of recording and transferring human memories.'
-    },
-    {
-        kicker: 'RECOVERING FRAGMENT 02 / 04',
-        title: 'MEMORY IS POWER.',
-        copy: 'The project was called MNEMOSYNE. Its promise was to preserve a person forever. Its real purpose was buried beneath layers of classified experiments.'
-    },
-    {
-        kicker: 'RECOVERING FRAGMENT 03 / 04',
-        title: 'THEN CAME THE SILENCE.',
-        copy: 'One experiment changed everything. Records vanished. Witnesses disappeared. The facility was sealed, and the truth was erased.'
-    },
-    {
-        kicker: 'RECOVERING FRAGMENT 04 / 04',
-        title: 'ONE SUBJECT REMAINS.',
-        copy: 'Seventeen years later, the system has awakened. A forgotten subject is back online. The facility knows your identity. You do not.'
+function enterGameplayFromOpening() {
+    openingSeen = true;
+    try {
+        localStorage.setItem(OPENING_SEEN_KEY, 'true');
+    } catch (error) {
+        console.warn('Could not save opening-cinematic completion:', error);
     }
-];
-let openingFragmentIndex = 0;
-let openingCutsceneCompleted = false;
-
-function renderOpeningFragment() {
-    const fragment = openingFragments[openingFragmentIndex];
-    cutsceneKicker.textContent = fragment.kicker;
-    cutsceneTitle.textContent = fragment.title;
-    cutsceneCopy.textContent = fragment.copy;
-    cutsceneCounter.textContent = String(openingFragmentIndex + 1).padStart(2, '0') + ' / 04';
-    cutsceneProgress.style.width = ((openingFragmentIndex + 1) / openingFragments.length * 100) + '%';
-    cutsceneNext.innerHTML = openingFragmentIndex === openingFragments.length - 1
-        ? 'ENTER THE FACILITY <b>→</b>' : 'CONTINUE <b>→</b>';
-}
-
-function finishOpeningCutscene() {
-    openingCutsceneCompleted = true;
-    cutscene.style.display = 'none';
     startScreen.style.display = 'none';
-    controls.lock();
+    document.getElementById('developer-intro').style.display = 'none';
+    camera.position.set(0, 1.7, 0);
+    camera.fov = 75;
+    camera.updateProjectionMatrix();
+    camera.lookAt(4, 1.5, 0);
+    startButton.textContent = 'RESUME';
+    requestGameplayPointerLock();
 }
 
-cutsceneNext.addEventListener('click', () => {
-    if (openingFragmentIndex < openingFragments.length - 1) {
-        openingFragmentIndex += 1;
-        renderOpeningFragment();
-    } else {
-        finishOpeningCutscene();
-    }
-});
-cutsceneSkip.addEventListener('click', finishOpeningCutscene);
+function requestGameplayPointerLock() {
+    startScreen.style.display = 'none';
+    nextFacilityEvent = performance.now() + 18000;
+    lastAmbientPulse = clock.elapsedTime;
+    controls.lock();
+    window.setTimeout(() => {
+        if (!controls.isLocked) {
+            startButton.textContent = 'RESUME';
+            startScreen.style.display = 'flex';
+        }
+    }, 350);
+}
 
-// Start Game opens the story cinematic. The final fragment enters the room.
 startButton.addEventListener('click', () => {
     startFacilityAudio();
-    // Once the opening has played, this button is only a RESUME control.
-    if (openingCutsceneCompleted) {
-        startScreen.style.display = 'none';
-        controls.lock();
+    document.getElementById('developer-intro').style.display = 'none';
+    if (openingSeen) {
+        requestGameplayPointerLock();
         return;
     }
-    openingFragmentIndex = 0;
-    startScreen.style.display = 'none';
-    cutscene.style.display = 'flex';
-    renderOpeningFragment();
+    if (!openingCinematic) {
+        console.error('Opening cinematic was not initialized.');
+        return;
+    }
+    openingCinematic.start();
 });
 
 controls.addEventListener('lock', () => {
@@ -264,10 +239,7 @@ const floorGeometry = new THREE.PlaneGeometry(
     roomDepth
 );
 
-const floorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x252525,
-    roughness: 0.9
-});
+const floorMaterial = bunkerMaterials.floor;
 
 const floor = new THREE.Mesh(
     floorGeometry,
@@ -290,10 +262,7 @@ const chapter2FloorGeometry = new THREE.PlaneGeometry(
     roomDepth
 );
 
-const chapter2FloorMaterial = new THREE.MeshStandardMaterial({
-    color: 0x252525,
-    roughness: 0.9
-});
+const chapter2FloorMaterial = bunkerMaterials.floor;
 
 const chapter2Floor = new THREE.Mesh(
     chapter2FloorGeometry,
@@ -310,10 +279,7 @@ chapter2Group.add(chapter2Floor);
 // 7. WALLS
 // ==========================================
 
-const wallMaterial = new THREE.MeshStandardMaterial({
-    color: 0x292929,
-    roughness: 0.85
-});
+const wallMaterial = bunkerMaterials.concrete;
 
 function createWall(width, height, depth, x, y, z) {
 
@@ -371,10 +337,7 @@ const chapter3ReturnDoor = createChapterDoor(
 // CHAPTER 3 - WALLS
 // ==========================================
 
-const chapter2WallMaterial = new THREE.MeshStandardMaterial({
-    color: 0x292929,
-    roughness: 0.85
-});
+const chapter2WallMaterial = bunkerMaterials.concrete;
 
 function createChapter2Wall(width, height, depth, x, y, z) {
 
@@ -416,7 +379,9 @@ createChapter2Wall(0.3, 5, 12, 6, 2.5, 0);
 const ceilingGeometry = new THREE.PlaneGeometry(12, 12);
 
 const ceilingMaterial = new THREE.MeshStandardMaterial({
-    color: 0x151515,
+    color: 0x1b2024,
+    metalness: 0.28,
+    roughness: 0.88,
     side: THREE.DoubleSide
 });
 
@@ -437,7 +402,9 @@ chapterGroup.add(ceiling);
 const chapter2CeilingGeometry = new THREE.PlaneGeometry(12, 12);
 
 const chapter2CeilingMaterial = new THREE.MeshStandardMaterial({
-    color: 0x151515,
+    color: 0x1b2024,
+    metalness: 0.28,
+    roughness: 0.88,
     side: THREE.DoubleSide
 });
 
@@ -456,15 +423,15 @@ chapter2Group.add(chapter2Ceiling);
 // ==========================================
 
 const ambientLight = new THREE.AmbientLight(
-    0xffffff,
-    0.35
+    0x9eabb2,
+    0.26
 );
 
 chapterGroup.add(ambientLight);
 
 const mainLight = new THREE.PointLight(
     0xff3030,
-    35,
+    22,
     15
 );
 
@@ -475,8 +442,8 @@ mainLight.castShadow = true;
 chapterGroup.add(mainLight);
 
 const secondaryLight = new THREE.PointLight(
-    0xffffff,
-    20,
+    0x9fc8dc,
+    18,
     12
 );
 
@@ -489,15 +456,15 @@ chapterGroup.add(secondaryLight);
 // ==========================================
 
 const chapter2AmbientLight = new THREE.AmbientLight(
-    0xffffff,
-    0.6
+    0x9eabb2,
+    0.3
 );
 
 chapter2Group.add(chapter2AmbientLight);
 
 const chapter2MainLight = new THREE.PointLight(
     0xff3030,
-    35,
+    20,
     15
 );
 
@@ -507,8 +474,8 @@ chapter2MainLight.castShadow = true;
 chapter2Group.add(chapter2MainLight);
 
 const chapter2SecondaryLight = new THREE.PointLight(
-    0xffffff,
-    30,
+    0x8bc4e3,
+    20,
     15
 );
 
@@ -520,11 +487,11 @@ chapter2Group.add(chapter2SecondaryLight);
 
 // CHAPTER 4 - THE MEMORY CORE CHAMBER
 const coreFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12),
-    new THREE.MeshStandardMaterial({ color: 0x10151b, metalness: 0.4, roughness: 0.65 }));
+    bunkerMaterials.floor);
 coreFloor.rotation.x = -Math.PI / 2;
 coreFloor.receiveShadow = true;
 chapter3Group.add(coreFloor);
-const coreWallMat = new THREE.MeshStandardMaterial({ color: 0x171d25, metalness: 0.35, roughness: 0.7 });
+const coreWallMat = bunkerMaterials.concrete;
 function addCoreWall(w, h, d, x, y, z) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), coreWallMat);
     wall.position.set(x, y, z);
@@ -536,8 +503,8 @@ addCoreWall(12, 5, .3, 0, 2.5, -6);
 addCoreWall(12, 5, .3, 0, 2.5, 6);
 addCoreWall(.3, 5, 12, -6, 2.5, 0);
 addCoreWall(.3, 5, 12, 6, 2.5, 0);
-chapter3Group.add(new THREE.AmbientLight(0x9ab4d4, 0.32));
-const coreLight = new THREE.PointLight(0x3d8cff, 65, 18);
+chapter3Group.add(new THREE.AmbientLight(0x8e9ba8, 0.24));
+const coreLight = new THREE.PointLight(0x3d8cff, 44, 18);
 coreLight.position.set(0, 4, -1);
 coreLight.castShadow = true;
 chapter3Group.add(coreLight);
@@ -557,10 +524,10 @@ chapter3Group.add(coreScreen);
 
 // SECRET ARCHIVE // a concealed maintenance chamber unlocked by recovered evidence.
 const secretFloor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10),
-    new THREE.MeshStandardMaterial({ color: 0x111820, metalness: .35, roughness: .7 }));
+    bunkerMaterials.floor);
 secretFloor.rotation.x = -Math.PI / 2;
 secretArchiveGroup.add(secretFloor);
-const secretWallMat = new THREE.MeshStandardMaterial({ color: 0x202832, metalness: .25, roughness: .75 });
+const secretWallMat = bunkerMaterials.concrete;
 function secretWall(w,h,d,x,y,z) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), secretWallMat);
     mesh.position.set(x,y,z); mesh.castShadow = true; mesh.receiveShadow = true;
@@ -571,7 +538,7 @@ secretWall(10,5,.25,0,2.5,5);
 secretWall(.25,5,10,-5,2.5,0);
 secretWall(.25,5,10,5,2.5,0);
 secretArchiveGroup.add(new THREE.AmbientLight(0x9ab4c8,.28));
-const secretLamp = new THREE.PointLight(0x39a9ff,42,16);
+const secretLamp = new THREE.PointLight(0xb72d34,34,16);
 secretLamp.position.set(0,4,-1); secretArchiveGroup.add(secretLamp);
 const secretConsole = new THREE.Group();
 const secretConsoleBody = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,.55),
@@ -628,10 +595,11 @@ const collisionObstacles = new Map([
 const animatedFans = [];
 const emergencyLights = [];
 function addIndustrialSet(group, accent, chapterKey) {
-    const pipeMat = new THREE.MeshStandardMaterial({color:0x35414b,metalness:.8,roughness:.3});
+    const pipeMat = bunkerMaterials.steel;
     [-4.7,4.7].forEach(x => {
         const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,10,10),pipeMat);
-        pipe.position.set(x,3,0); group.add(pipe);
+        pipe.rotation.x = Math.PI / 2;
+        pipe.position.set(x,4.45,0); group.add(pipe);
     });
     for(let i=0;i<4;i++) {
         const strip = new THREE.Mesh(new THREE.BoxGeometry(1.7,.035,.08),
@@ -665,6 +633,30 @@ addIndustrialSet(chapterGroup,0xff3d50,CHAPTER_ONE);
 addIndustrialSet(chapter2Group,0xff3d50,CHAPTER_THREE);
 addIndustrialSet(chapter3Group,0x3d9cff,CHAPTER_FOUR);
 addIndustrialSet(secretArchiveGroup,0x3d9cff,'SECRET ARCHIVE - SUBJECT 405');
+
+[
+    [chapterGroup, {
+        title: '01 // SECURITY CONTROL',
+        accent: 0xff4047
+    }],
+    [chapter2Group, {
+        title: '03 // MNEMOSYNE RESEARCH',
+        accent: 0x3a9ed0
+    }],
+    [chapter3Group, {
+        title: '04 // MEMORY CORE // RESTRICTED',
+        accent: 0x3a9ed0
+    }],
+    [secretArchiveGroup, {
+        width: 10,
+        depth: 10,
+        title: 'S-405 // CONTAINMENT',
+        accent: 0xff3038,
+        doorZ: [-4.7, 4.7]
+    }]
+].forEach(([group, configuration]) => {
+    emergencyLights.push(...dressBunkerRoom(group, configuration));
+});
 
 // Active surveillance: ceiling-mounted cameras follow the player in every area.
 const securityCameras = [];
@@ -709,11 +701,13 @@ function addSecurityCamera(group, x, z, accent = 0xff3030) {
 const keys = {};
 
 document.addEventListener('keydown', (event) => {
+    if (openingCinematic && openingCinematic.blocksGameplayInput) return;
     keys[event.code] = true;
 });
 
 document.addEventListener('keydown', (event) => {
-    if (event.code === 'KeyJ' && !event.repeat && !endingChosen) {
+    if (event.code === 'KeyJ' && !event.repeat && !endingChosen &&
+        !(openingCinematic && openingCinematic.blocksGameplayInput)) {
         event.preventDefault();
         toggleJournal();
     }
@@ -734,7 +728,7 @@ function playerCollides(x,z) {
 }
 let footstepCooldown = 0;
 function updateMovement(delta) {
-    if (!controls.isLocked) return;
+    if (!controls.isLocked || (openingCinematic && openingCinematic.blocksGameplayInput)) return;
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; forward.normalize();
@@ -821,6 +815,7 @@ let secretFileDecrypted = false;
 
 // Persistent evidence and progression. Saves locally in this browser.
 const SAVE_KEY = 'escape404-progress-v5';
+const OPENING_SEEN_KEY = 'escape404-opening-seen-v1';
 let savedProgress = {};
 try {
     const storedProgress = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
@@ -828,6 +823,26 @@ try {
         ? storedProgress
         : {};
 } catch (_) { savedProgress = {}; }
+const savedWing = savedProgress.forgottenWing || {};
+openingSeen = Boolean(
+    savedProgress.doorUnlocked ||
+    savedProgress.archiveRecovered ||
+    savedProgress.mainframeUnlocked ||
+    savedProgress.secretFileDecrypted ||
+    (Array.isArray(savedProgress.collectedClues) && savedProgress.collectedClues.length > 0) ||
+    savedWing.entered ||
+    savedWing.completed ||
+    savedWing.patientRecordsComplete ||
+    savedWing.authenticRecordingIdentified ||
+    savedWing.memorySequenceCompleted ||
+    savedWing.finalExitAuthorized
+);
+try {
+    openingSeen = openingSeen || localStorage.getItem(OPENING_SEEN_KEY) === 'true';
+} catch (error) {
+    console.warn('Could not read opening-cinematic completion:', error);
+}
+if (openingSeen) startButton.textContent = 'RESUME';
 const restoredProgress = restoreProgress(savedProgress);
 const collectedClues = restoredProgress.collectedClues;
 doorUnlocked = restoredProgress.doorUnlocked;
@@ -907,7 +922,7 @@ forgottenWing = createForgottenWing(forgottenWingGroup, {
             CHAPTER_THREE,
             forgottenWing.exitPosition,
             3,
-            'OBJECTIVE: SEARCH THE FORGOTTEN FACILITY'
+            'OBJECTIVE: SEARCH THE LABORATORY'
         );
     },
     onReturn() {
@@ -930,6 +945,19 @@ chapterManager.setChapterAccessPolicy(chapterName => canEnterChapter(chapterName
     forgottenWing: forgottenWing.snapshot()
 }));
 chapterManager.loadChapter(CHAPTER_ONE);
+openingCinematic = new OpeningCinematic({
+    scene,
+    camera,
+    renderer,
+    chapterGroup,
+    getAudioContext() {
+        return ambienceContext ? { context: ambienceContext } : null;
+    },
+    getFacilityGain() {
+        return ambienceGain;
+    },
+    onEnterGameplay: enterGameplayFromOpening
+});
 function renderJournal() {
     const list = document.getElementById('journal-entries');
     if (!list) return;
@@ -1011,7 +1039,8 @@ function transitionToChapter(chapterName, position, chapterNumber, objective) {
 }
 
 function checkTerminalDistance() {
-    if (!controls.isLocked || terminalOpen) {
+    if (!controls.isLocked || terminalOpen ||
+        (openingCinematic && openingCinematic.blocksGameplayInput)) {
         interactionPrompt.style.display = 'none';
         return;
     }
@@ -1108,7 +1137,8 @@ function checkTerminalDistance() {
 
 // Chapter-aware interaction handler
 document.addEventListener('keydown', (event) => {
-    if (event.code !== 'KeyE' || event.repeat || !controls.isLocked || terminalOpen) return;
+    if (event.code !== 'KeyE' || event.repeat || !controls.isLocked || terminalOpen ||
+        (openingCinematic && openingCinematic.blocksGameplayInput)) return;
 
     const clueToCollect = clueRecords.find(clue =>
         clue.chapter === currentChapterName &&
@@ -1187,7 +1217,7 @@ document.addEventListener('keydown', (event) => {
                 CHAPTER_TWO,
                 { x: 0, y: 1.7, z: -55.1 },
                 2,
-                'OBJECTIVE: RETURN TO THE FORGOTTEN WING'
+                'OBJECTIVE: RETURN TO THE LABORATORY'
             );
         }
     }
@@ -1516,6 +1546,7 @@ document.getElementById('skip-credits').addEventListener('click', () => {
 
 document.getElementById('play-again-button').addEventListener('click', () => {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(OPENING_SEEN_KEY);
     window.location.reload();
 });
 
@@ -1603,8 +1634,11 @@ function animate() {
 
     const delta = Math.min(clock.getDelta(), 0.05);
 
+    if (openingCinematic) openingCinematic.update(delta);
     updateMovement(delta);
-    forgottenWing.update(delta, camera.position);
+    if (!openingCinematic || !openingCinematic.blocksGameplayInput) {
+        forgottenWing.update(delta, camera.position);
+    }
     livingDust.forEach(({points,phases})=>{
         const attr=points.geometry.attributes.position;
         for(let i=0;i<phases.length;i++){
@@ -1624,8 +1658,8 @@ function animate() {
     });
     animatedFans.forEach((fan,index)=>{ fan.rotation.z += delta*(index%2 ? -1.1 : 1.1); });
     emergencyLights.forEach((light,index)=>{ light.intensity = 2.5 + (Math.sin(clock.elapsedTime*3.1+index)*.5+.5)*2.8; });
-    mainLight.intensity = 32 + Math.sin(clock.elapsedTime*1.7)*2.2;
-    chapter2MainLight.intensity = 32 + Math.sin(clock.elapsedTime*1.45+1)*2.8;
+    mainLight.intensity = 20 + Math.sin(clock.elapsedTime*1.7)*1.8;
+    chapter2MainLight.intensity = 18 + Math.sin(clock.elapsedTime*1.45+1)*1.8;
 
     checkTerminalDistance();
 
@@ -1656,8 +1690,10 @@ function animate() {
         }
     }
 
-    secretLamp.intensity = 38 + Math.sin(clock.elapsedTime*2.2)*4;
-    renderer.render(scene, camera);
+    secretLamp.intensity = 32 + Math.sin(clock.elapsedTime*2.2)*3;
+    if (!openingCinematic || !openingCinematic.render()) {
+        renderer.render(scene, camera);
+    }
 
 }
 
@@ -1677,5 +1713,8 @@ window.addEventListener('resize', () => {
         window.innerWidth,
         window.innerHeight
     );
+    if (openingCinematic) {
+        openingCinematic.resize(window.innerWidth, window.innerHeight);
+    }
 
 });
