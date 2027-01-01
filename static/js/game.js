@@ -18,13 +18,15 @@ import { createChapterDoor } from './objects/chapterDoor.js?v=20261231-bunker1';
 import { createResearchConsole } from './objects/researchConsole.js';
 import { createMainframePanel } from './objects/mainframePanel.js';
 import { bunkerMaterials, dressBunkerRoom } from './systems/bunkerEnvironment.js?v=20261231-bunker1';
-import { OpeningCinematic } from './systems/openingCinematic.js?v=20270103-opening-retime';
+import { OpeningCinematic } from './systems/openingCinematic.js?v=20270103-opening-mobile1';
+import { MobileControls } from './systems/mobileControls.js?v=20270103-mobile4';
 
 // ==========================================
 // 1. SCENE SETUP
 // ==========================================
 
 const scene = new THREE.Scene();
+const isMobileDevice = window.escape404Orientation.isMobile;
 // CHAPTER MANAGEMENT
 const chapterManager = new ChapterManager(scene);
 
@@ -59,16 +61,17 @@ camera.position.set(0, 1.7, 0);
 // ==========================================
 
 const renderer = new THREE.WebGLRenderer({
-    antialias: true
+    antialias: !isMobileDevice,
+    powerPreference: isMobileDevice ? 'low-power' : 'high-performance'
 });
 
 renderer.setSize(window.innerWidth, window.innerHeight);
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.35 : 2));
 
 renderer.shadowMap.enabled = true;
 
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = isMobileDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 document.getElementById('game-container').appendChild(renderer.domElement);
 
@@ -77,6 +80,11 @@ document.getElementById('game-container').appendChild(renderer.domElement);
 // ==========================================
 
 const controls = new PointerLockControls(camera, document.body);
+camera.rotation.order = 'YXZ';
+let mobileOrientationBlocked = Boolean(window.escape404Orientation.blocked);
+let orientationPauseStartedAt = null;
+let mobileControls = null;
+let gameplayControlsActive = false;
 
 // CHAPTER TRANSITION SYSTEM
 const chapterTransition = new ChapterTransition(
@@ -162,6 +170,38 @@ const closeSecret = document.getElementById('close-secret');
 let terminalOpen = false;
 let currentChapterName = CHAPTER_ONE;
 
+function hasGameplayControl() {
+    return controls.isLocked || Boolean(mobileControls && mobileControls.enabled);
+}
+
+function setGameplayControlsActive(active) {
+    gameplayControlsActive = Boolean(active);
+    if (mobileControls) {
+        mobileControls.setEnabled(gameplayControlsActive && !mobileOrientationBlocked);
+    }
+    document.body.classList.toggle(
+        'mobile-play-active',
+        Boolean(isMobileDevice && gameplayControlsActive && !mobileOrientationBlocked)
+    );
+}
+
+function lockGameplayControls() {
+    if (isMobileDevice) {
+        startScreen.style.display = 'none';
+        setGameplayControlsActive(true);
+        return;
+    }
+    controls.lock();
+}
+
+function unlockGameplayControls() {
+    if (isMobileDevice) {
+        setGameplayControlsActive(false);
+        return;
+    }
+    controls.unlock();
+}
+
 function enterGameplayFromOpening() {
     openingSeen = true;
     try {
@@ -183,6 +223,10 @@ function requestGameplayPointerLock() {
     startScreen.style.display = 'none';
     nextFacilityEvent = performance.now() + 18000;
     lastAmbientPulse = clock.elapsedTime;
+    if (isMobileDevice) {
+        setGameplayControlsActive(true);
+        return;
+    }
     controls.lock();
     window.setTimeout(() => {
         if (!controls.isLocked) {
@@ -207,12 +251,14 @@ startButton.addEventListener('click', () => {
 });
 
 controls.addEventListener('lock', () => {
+    gameplayControlsActive = true;
     startScreen.style.display = 'none';
     crosshair.style.display = 'block';
 });
 
 controls.addEventListener('unlock', () => {
 
+    gameplayControlsActive = false;
     crosshair.style.display = 'none';
     interactionPrompt.style.display = 'none';
 
@@ -700,13 +746,80 @@ function addSecurityCamera(group, x, z, accent = 0xff3030) {
 
 const keys = {};
 
+if (isMobileDevice) {
+    const root = document.getElementById('mobile-controls');
+    const dispatchKey = (code, type) => {
+        const key = code === 'KeyE' ? 'e' : code === 'KeyJ' ? 'j' : code;
+        document.dispatchEvent(new KeyboardEvent(type, { bubbles: true, code, key }));
+    };
+    mobileControls = new MobileControls({
+        root,
+        gameContainer: document.getElementById('game-container'),
+        onKeyChange: (code, pressed) => { keys[code] = pressed; },
+        onInteract: () => {
+            dispatchKey('KeyE', 'keydown');
+            dispatchKey('KeyE', 'keyup');
+        },
+        onJournal: () => {
+            dispatchKey('KeyJ', 'keydown');
+            dispatchKey('KeyJ', 'keyup');
+        },
+        onPause: () => {
+            setGameplayControlsActive(false);
+            startButton.textContent = 'RESUME';
+            startScreen.style.display = 'flex';
+        },
+        onLook: (deltaX, deltaY) => {
+            camera.rotation.y -= deltaX * 0.003;
+            camera.rotation.x = THREE.MathUtils.clamp(
+                camera.rotation.x - deltaY * 0.003,
+                -Math.PI / 2 + 0.01,
+                Math.PI / 2 - 0.01
+            );
+        }
+    });
+}
+
+window.addEventListener('escape404:orientationchange', event => {
+    mobileOrientationBlocked = event.detail.blocked;
+    if (mobileOrientationBlocked) {
+        if (orientationPauseStartedAt === null) orientationPauseStartedAt = performance.now();
+        setGameplayControlsActive(gameplayControlsActive);
+        Object.keys(keys).forEach(code => { keys[code] = false; });
+        if (openingCinematic) openingCinematic.setPauseReason('orientation', true);
+        if (ambienceContext && ambienceContext.state === 'running') {
+            ambienceContext.suspend().catch(error => {
+                console.error('Unable to pause game audio for portrait orientation:', error);
+            });
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.pause();
+        return;
+    }
+
+    if (orientationPauseStartedAt !== null) {
+        nextFacilityEvent += performance.now() - orientationPauseStartedAt;
+        orientationPauseStartedAt = null;
+    }
+
+    const audioReady = ambienceContext && ambienceContext.state === 'suspended'
+        ? ambienceContext.resume()
+        : Promise.resolve();
+    audioReady.then(() => {
+        if (openingCinematic) openingCinematic.setPauseReason('orientation', false);
+        if ('speechSynthesis' in window) window.speechSynthesis.resume();
+        setGameplayControlsActive(gameplayControlsActive);
+    }).catch(error => {
+        console.error('Unable to resume game audio after orientation change:', error);
+    });
+});
+
 document.addEventListener('keydown', (event) => {
-    if (openingCinematic && openingCinematic.blocksGameplayInput) return;
+    if (mobileOrientationBlocked || (openingCinematic && openingCinematic.blocksGameplayInput)) return;
     keys[event.code] = true;
 });
 
 document.addEventListener('keydown', (event) => {
-    if (event.code === 'KeyJ' && !event.repeat && !endingChosen &&
+    if (event.code === 'KeyJ' && !event.repeat && hasGameplayControl() && !endingChosen &&
         !(openingCinematic && openingCinematic.blocksGameplayInput)) {
         event.preventDefault();
         toggleJournal();
@@ -728,7 +841,8 @@ function playerCollides(x,z) {
 }
 let footstepCooldown = 0;
 function updateMovement(delta) {
-    if (!controls.isLocked || (openingCinematic && openingCinematic.blocksGameplayInput)) return;
+    if (!hasGameplayControl() || mobileOrientationBlocked ||
+        (openingCinematic && openingCinematic.blocksGameplayInput)) return;
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; forward.normalize();
@@ -914,7 +1028,7 @@ forgottenWing = createForgottenWing(forgottenWingGroup, {
     openModal(modal) {
         terminalOpen = true;
         modal.style.display = 'flex';
-        controls.unlock();
+        unlockGameplayControls();
     },
     closeModal: closeModalAndResume,
     onExit() {
@@ -958,6 +1072,7 @@ openingCinematic = new OpeningCinematic({
     },
     onEnterGameplay: enterGameplayFromOpening
 });
+if (mobileOrientationBlocked) openingCinematic.setPauseReason('orientation', true);
 function renderJournal() {
     const list = document.getElementById('journal-entries');
     if (!list) return;
@@ -976,8 +1091,14 @@ function toggleJournal(forceOpen) {
         return;
     }
     panel.style.display = shouldOpen ? 'flex' : 'none';
-    if (shouldOpen) { renderJournal(); controls.unlock(); terminalOpen = true; }
-    else { terminalOpen = false; controls.lock(); }
+    if (shouldOpen) {
+        renderJournal();
+        terminalOpen = true;
+        unlockGameplayControls();
+    } else {
+        terminalOpen = false;
+        lockGameplayControls();
+    }
 }
 
 const gameStartedAt = Date.now();
@@ -1039,7 +1160,7 @@ function transitionToChapter(chapterName, position, chapterNumber, objective) {
 }
 
 function checkTerminalDistance() {
-    if (!controls.isLocked || terminalOpen ||
+    if (!hasGameplayControl() || mobileOrientationBlocked || terminalOpen ||
         (openingCinematic && openingCinematic.blocksGameplayInput)) {
         interactionPrompt.style.display = 'none';
         return;
@@ -1137,7 +1258,8 @@ function checkTerminalDistance() {
 
 // Chapter-aware interaction handler
 document.addEventListener('keydown', (event) => {
-    if (event.code !== 'KeyE' || event.repeat || !controls.isLocked || terminalOpen ||
+    if (event.code !== 'KeyE' || event.repeat || !hasGameplayControl() ||
+        mobileOrientationBlocked || terminalOpen ||
         (openingCinematic && openingCinematic.blocksGameplayInput)) return;
 
     const clueToCollect = clueRecords.find(clue =>
@@ -1165,7 +1287,7 @@ document.addEventListener('keydown', (event) => {
             event.preventDefault();
             terminalOpen = true;
             terminalInterface.style.display = 'flex';
-            controls.unlock();
+            unlockGameplayControls();
             window.setTimeout(() => terminalInput.focus(), 100);
             return;
         }
@@ -1194,7 +1316,7 @@ document.addEventListener('keydown', (event) => {
         if (archiveDistance < 2.5) {
             terminalOpen = true;
             archiveInterface.style.display = 'flex';
-            controls.unlock();
+            unlockGameplayControls();
             if (!archiveRecovered) window.setTimeout(() => archiveCode.focus(), 100);
             return;
         }
@@ -1207,7 +1329,7 @@ document.addEventListener('keydown', (event) => {
             event.preventDefault();
             terminalOpen = true;
             mainframeInterface.style.display = 'flex';
-            controls.unlock();
+            unlockGameplayControls();
             window.setTimeout(() => mainframeCode.focus(), 100);
             return;
         }
@@ -1229,7 +1351,7 @@ document.addEventListener('keydown', (event) => {
     }
     if (currentChapterName === 'SECRET ARCHIVE - SUBJECT 405') {
         if(camera.position.distanceTo(new THREE.Vector3(0,1.7,-3.6))<2.5) {
-            terminalOpen=true; secretInterface.style.display='flex'; controls.unlock(); return;
+            terminalOpen=true; secretInterface.style.display='flex'; unlockGameplayControls(); return;
         }
         if(camera.position.distanceTo(new THREE.Vector3(0,1.7,4.4))<2.5) {
             transitionToChapter(CHAPTER_THREE,{x:0,y:1.7,z:-4.2},3,'OBJECTIVE: ENTER THE MEMORY CORE');
@@ -1254,7 +1376,7 @@ document.addEventListener('keydown', (event) => {
             }
             terminalOpen = true;
             truthInterface.style.display = 'flex';
-            controls.unlock();
+            unlockGameplayControls();
         }
     }
 });
@@ -1400,9 +1522,8 @@ function closeModalAndResume(modal) {
     terminalOpen = false;
     interactionPrompt.style.display = 'none';
     startScreen.style.display = 'none';
-    // The close-button click is a direct user gesture, so the pointer can be
-    // locked again immediately without sending the player to the pause screen.
-    controls.lock();
+    // Restore the active input mode without exposing the pause screen.
+    lockGameplayControls();
 }
 
 closeTruth.addEventListener('click', () => closeModalAndResume(truthInterface));
@@ -1420,7 +1541,7 @@ function beginEnding(endingKey) {
         showFacilityAlert('FINAL OVERRIDE DENIED // RECOVER PERSONAL MEMORY');
         truthInterface.style.display = 'none';
         terminalOpen = false;
-        controls.lock();
+        lockGameplayControls();
         return;
     }
     if (!collectedClues.has('c4_subject405')) {
@@ -1435,11 +1556,11 @@ function beginEnding(endingKey) {
             'MANDATORY EVIDENCE: ENTER THE SEALED ARCHIVE, RECOVER THE NOTE, THEN DECRYPT 405'
         );
         startScreen.style.display = 'none';
-        controls.lock();
+        lockGameplayControls();
         // If the browser rejects the pointer-lock request, expose the normal
         // RESUME control instead of leaving the player in a frozen, hidden state.
         window.setTimeout(() => {
-            if (!controls.isLocked) {
+            if (!isMobileDevice && !controls.isLocked) {
                 startButton.textContent = 'RESUME';
                 startScreen.style.display = 'flex';
             }
@@ -1461,9 +1582,9 @@ function beginEnding(endingKey) {
         );
         if (returned) {
             startScreen.style.display = 'none';
-            controls.lock();
+            lockGameplayControls();
             window.setTimeout(() => {
-                if (!controls.isLocked) {
+                if (!isMobileDevice && !controls.isLocked) {
                     startButton.textContent = 'RESUME';
                     startScreen.style.display = 'flex';
                 }
@@ -1474,7 +1595,7 @@ function beginEnding(endingKey) {
     }
     endingChosen = true;
     terminalOpen = true;
-    controls.unlock();
+    unlockGameplayControls();
     interactionPrompt.style.display = 'none';
 
     const endingDetails = {
@@ -1631,6 +1752,7 @@ function triggerFacilityEvent() {
 function animate() {
 
     requestAnimationFrame(animate);
+    if (mobileOrientationBlocked) return;
 
     const delta = Math.min(clock.getDelta(), 0.05);
 
@@ -1647,8 +1769,8 @@ function animate() {
         }
         attr.needsUpdate=true;
     });
-    if(controls.isLocked&&!terminalOpen&&!endingChosen&&performance.now()>nextFacilityEvent) triggerFacilityEvent();
-    if(controls.isLocked&&!terminalOpen&&clock.elapsedTime-lastAmbientPulse>13){
+    if(hasGameplayControl()&&!terminalOpen&&!endingChosen&&performance.now()>nextFacilityEvent) triggerFacilityEvent();
+    if(hasGameplayControl()&&!terminalOpen&&clock.elapsedTime-lastAmbientPulse>13){
         lastAmbientPulse=clock.elapsedTime;
         if(Math.random()>.55) playDistantSignal();
     }
@@ -1709,6 +1831,7 @@ window.addEventListener('resize', () => {
 
     camera.updateProjectionMatrix();
 
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileDevice ? 1.35 : 2));
     renderer.setSize(
         window.innerWidth,
         window.innerHeight
