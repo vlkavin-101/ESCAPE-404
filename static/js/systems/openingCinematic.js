@@ -382,6 +382,7 @@ export class OpeningCinematic {
         this.activeSources = new Set();
         this.actorMixers = [];
         this.actorAssets = [];
+        this.pauseReasons = new Set();
         this.stage = null;
         this.composer = null;
         this.gradePass = null;
@@ -556,6 +557,7 @@ export class OpeningCinematic {
             this.setControlVisibility({ retry: false, continue: false, wake: false, skip: true });
             this.startNarration(0);
             this.setFacilityGain(0);
+            this.applyPauseState();
         } catch (error) {
             this.cleanupScene();
             this.showAssetError(['Cinematic scene setup failed: ' + error.message]);
@@ -1425,13 +1427,21 @@ export class OpeningCinematic {
         }
     }
 
-    handleVisibilityChange() {
-        if (document.hidden && this.state === 'playing') {
+    setPauseReason(reason, shouldPause) {
+        if (shouldPause) this.pauseReasons.add(reason);
+        else this.pauseReasons.delete(reason);
+        this.applyPauseState();
+    }
+
+    applyPauseState() {
+        if (this.state === 'playing' && this.pauseReasons.size > 0) {
             this.elapsed = this.getNarrationPosition();
             this.state = 'paused';
             this.stopAudio();
-            this.status.textContent = 'CINEMATIC PAUSED // RETURN TO RESUME';
-        } else if (!document.hidden && this.state === 'paused') {
+            this.status.textContent = this.pauseReasons.has('orientation')
+                ? 'CINEMATIC PAUSED // LANDSCAPE REQUIRED'
+                : 'CINEMATIC PAUSED // RETURN TO RESUME';
+        } else if (this.state === 'paused' && this.pauseReasons.size === 0) {
             this.state = 'playing';
             this.startNarration(this.elapsed);
             const loopCue = this.getCurrentLoopCue(this.elapsed);
@@ -1440,6 +1450,10 @@ export class OpeningCinematic {
             }
             this.status.textContent = 'MNEMOSYNE // CLASSIFIED ARCHIVE';
         }
+    }
+
+    handleVisibilityChange() {
+        this.setPauseReason('visibility', document.hidden);
     }
 
     skip() {

@@ -3,12 +3,83 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
     <title>ESCAPE 404 | Level 01</title>
 
+    <script>
+        (() => {
+            const touchCapable = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+            const coarsePointer = window.matchMedia('(pointer: coarse), (any-pointer: coarse)').matches;
+            const mobileUserAgent = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+            const screenWidth = window.screen.width || window.innerWidth;
+            const screenHeight = window.screen.height || window.innerHeight;
+            const isMobile = touchCapable && (
+                coarsePointer || Math.min(screenWidth, screenHeight) <= 900 || mobileUserAgent
+            );
+            const root = document.documentElement;
+            root.classList.toggle('mobile-device', isMobile);
+            let blocked = isMobile && window.innerWidth <= window.innerHeight;
+            let ready = false;
+            let revision = 0;
+            let resolveReady;
+            const landscapeReady = new Promise(resolve => { resolveReady = resolve; });
+
+            if (blocked) root.classList.add('orientation-blocked');
+
+            function setBlocked(value) {
+                if (blocked === value) return;
+                blocked = value;
+                root.classList.toggle('orientation-blocked', blocked);
+                window.dispatchEvent(new CustomEvent('escape404:orientationchange', {
+                    detail: { blocked }
+                }));
+            }
+
+            function checkOrientation() {
+                if (!isMobile) {
+                    if (!ready) {
+                        ready = true;
+                        resolveReady();
+                    }
+                    return;
+                }
+
+                if (window.innerWidth <= window.innerHeight) {
+                    revision += 1;
+                    setBlocked(true);
+                    return;
+                }
+
+                const currentRevision = ++revision;
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (currentRevision !== revision ||
+                        window.innerWidth <= window.innerHeight) return;
+                    const wasBlocked = blocked;
+                    setBlocked(false);
+                    if (!ready) {
+                        ready = true;
+                        window.setTimeout(resolveReady, wasBlocked ? 220 : 0);
+                    }
+                }));
+            }
+
+            window.addEventListener('resize', checkOrientation, { passive: true });
+            window.addEventListener('orientationchange', checkOrientation, { passive: true });
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', checkOrientation, { passive: true });
+            }
+            window.escape404Orientation = {
+                isMobile,
+                get blocked() { return blocked; },
+                ready: landscapeReady
+            };
+            checkOrientation();
+        })();
+    </script>
+
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/game.css', v='20261231-cinematic3') }}">
+          href="{{ url_for('static', filename='css/game.css', v='20270103-mobile4') }}">
 
     <script type="importmap">
     {
@@ -19,13 +90,31 @@
     }
     </script>
 
-    <script type="module"
-            src="{{ url_for('static', filename='js/game.js', v='20270103-lab-direct') }}">
+    <script type="module">
+        window.escape404Orientation.ready.then(() => {
+            import("{{ url_for('static', filename='js/game.js', v='20270103-mobile5') }}")
+                .catch(error => {
+                    console.error('Unable to start ESCAPE 404:', error);
+                    const errorPanel = document.getElementById('startup-error');
+                    if (errorPanel) {
+                        errorPanel.hidden = false;
+                        errorPanel.textContent = 'The facility could not be initialized. Reload to try again.';
+                    }
+                });
+        });
     </script>
 
 </head>
 
 <body>
+
+    <section id="orientation-gate" role="dialog" aria-modal="true" aria-labelledby="orientation-title">
+        <div class="orientation-phone" aria-hidden="true"><span></span></div>
+        <p class="orientation-overline">MNEMOSYNE SYSTEM NOTICE</p>
+        <h1 id="orientation-title">ROTATE DEVICE</h1>
+        <p>ESCAPE 404 is designed for landscape play.<br>Rotate your device to continue.</p>
+    </section>
+    <div id="startup-error" role="alert" hidden></div>
 
     <div id="game-container"></div>
 
@@ -37,6 +126,21 @@
 
         <div class="objective">
             OBJECTIVE: EXPLORE THE ROOM
+        </div>
+
+        <div id="mobile-controls" class="mobile-controls" hidden aria-label="Touch controls">
+            <div class="mobile-movement-controls">
+                <div class="mobile-joystick" role="group" aria-label="Move">
+                    <span class="mobile-joystick-ring"></span>
+                    <span class="mobile-joystick-stick"></span>
+                </div>
+            </div>
+            <div class="mobile-action-controls">
+                <button type="button" data-mobile-action="interact" aria-label="Interact">INTERACT</button>
+                <button type="button" data-mobile-action="journal" aria-label="Open evidence journal">EVIDENCE</button>
+            </div>
+            <button type="button" class="mobile-pause" data-mobile-action="pause" aria-label="Pause game">PAUSE</button>
+            <span class="mobile-look-hint" aria-hidden="true">DRAG RIGHT SIDE TO LOOK</span>
         </div>
 
         <div id="crosshair">+</div>
@@ -393,6 +497,9 @@
 
             <p class="instructions">
                 WASD - MOVE | MOUSE - LOOK AROUND
+            </p>
+            <p id="touch-instructions">
+                LEFT STICK - MOVE | DRAG RIGHT SIDE - LOOK | TOUCH BUTTONS - INTERACT / EVIDENCE
             </p>
 
         </div>
